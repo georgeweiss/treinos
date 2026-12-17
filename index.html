@@ -188,7 +188,7 @@
       </div>
       <div class="backup">
         <h3>Backup automático</h3>
-        <p id="syncStatus">Ative uma vez e cada treino marcado é salvo sozinho no seu repositório privado do GitHub.</p>
+        <p id="syncStatus">Ative uma vez e cada treino marcado é salvo sozinho no seu repositório do app no GitHub.</p>
         <div class="field">
           <label for="fToken">Chave de acesso do GitHub (fica só neste aparelho)</label>
           <input id="fToken" type="password" autocomplete="off" placeholder="Cole a chave aqui">
@@ -258,7 +258,7 @@
     syncTimer = setTimeout(syncBackup, 800);
   }
   function ghFetch(method, body) {
-    return fetch('https://api.github.com/repos/georgeweiss/treinos-dados/contents/backup.json', {
+    return fetch('https://api.github.com/repos/georgeweiss/treinos/contents/dados/backup.json', {
       method: method,
       headers: {
         'Authorization': 'Bearer ' + ghToken(),
