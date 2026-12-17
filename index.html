@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1418">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Treinos">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<title>Treinos</title>
+<style>
+  :root {
+    --bg: #0f1418;
+    --surface: #1a222a;
+    --line: #2b3640;
+    --chalk: #e8e6df;
+    --muted: #8a97a3;
+    --accent: #6fc3df;
+    --ink: #0f1418;
+    --font: "Avenir Next Condensed", "Barlow Condensed", "Arial Narrow", "Helvetica Neue", sans-serif;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--chalk); font-family: var(--font); }
+  body {
+    display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh;
+    padding: max(20px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom));
+    max-width: 520px; margin: 0 auto;
+  }
+  header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .title { font-size: 30px; font-weight: 700; line-height: 1.1; overflow-wrap: anywhere; }
+  .period { color: var(--muted); font-size: 18px; margin-top: 4px; }
+  .edit { flex: none; background: none; border: 1.5px solid var(--line); color: var(--muted); font-family: inherit; font-size: 18px; padding: 8px 14px; border-radius: 12px; cursor: pointer; }
+
+  .count { margin: 22px 0 4px; display: flex; align-items: baseline; gap: 10px; }
+  .count .n { font-size: 112px; font-weight: 700; line-height: .9; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .count .goal { font-size: 34px; color: var(--muted); }
+  .count .pct { font-size: 24px; color: var(--accent); font-weight: 700; }
+  .left { color: var(--muted); font-size: 20px; margin-bottom: 6px; }
+  .pace { color: var(--chalk); font-size: 19px; margin-bottom: 20px; line-height: 1.35; }
+  .pace b { color: var(--accent); }
+
+  .grid { display: grid; grid-template-columns: repeat(20, 1fr); gap: 4px; margin-bottom: 20px; }
+  .grid.wide { grid-template-columns: repeat(25, 1fr); gap: 3px; }
+  .dot { aspect-ratio: 1; border-radius: 50%; border: 1.5px solid var(--line); }
+  .dot.on { background: var(--chalk); border-color: var(--chalk); }
+  .dot.new { animation: pop .5s ease-out; }
+  @keyframes pop { 0% { transform: scale(.2); background: var(--accent); border-color: var(--accent); } 60% { transform: scale(1.8); background: var(--accent); } 100% { transform: scale(1); } }
+
+  .week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-bottom: 18px; }
+  .week div { text-align: center; color: var(--muted); font-size: 16px; padding: 8px 0 7px; border: 1.5px solid var(--line); border-radius: 12px; }
+  .week div.on { background: var(--chalk); color: var(--ink); border-color: var(--chalk); font-weight: 700; }
+  .week div.today { border-color: var(--accent); color: var(--accent); }
+  .week div.today.on { color: var(--ink); }
+
+  .hist { margin-bottom: 8px; }
+  .hist h3 { margin: 0 0 8px; font-size: 19px; color: var(--muted); font-weight: 600; }
+  .hist .item { display: flex; justify-content: space-between; align-items: center; padding: 7px 2px; border-bottom: 1px solid var(--line); font-size: 19px; }
+  .hist .item button { background: none; border: 0; color: var(--muted); font-family: inherit; font-size: 17px; text-decoration: underline; cursor: pointer; padding: 6px; }
+  .hist .empty { color: var(--muted); font-size: 18px; }
+
+  .spacer { flex: 1; min-height: 8px; }
+  .main {
+    width: 100%; min-height: 76px; border: 0; border-radius: 20px;
+    background: var(--chalk); color: var(--ink);
+    font-family: inherit; font-size: 30px; font-weight: 700; cursor: pointer;
+  }
+  .main:active { transform: scale(.98); }
+  .main:disabled { background: var(--surface); color: var(--muted); cursor: default; transform: none; }
+  .undo { margin: 14px auto 0; background: none; border: 0; color: var(--muted); font-family: inherit; font-size: 18px; padding: 10px; text-decoration: underline; cursor: pointer; }
+  .undo[hidden] { display: none; }
+  button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+  .scrim { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: none; align-items: flex-end; justify-content: center; z-index: 10; }
+  .scrim.open { display: flex; }
+  .sheet { width: 100%; max-width: 520px; max-height: 92vh; overflow-y: auto; background: var(--surface); border-radius: 24px 24px 0 0; padding: 28px 20px max(24px, env(safe-area-inset-bottom)); animation: up .22s ease-out; }
+  @keyframes up { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+  .sheet h2 { margin: 0 0 6px; font-size: 30px; }
+  .sheet p { margin: 0 0 22px; color: var(--muted); font-size: 20px; }
+  .field { margin-bottom: 16px; }
+  .field label { display: block; color: var(--muted); font-size: 18px; margin-bottom: 6px; }
+  .field input { width: 100%; font-family: inherit; font-size: 26px; padding: 12px 14px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--bg); color: var(--chalk); min-height: 56px; }
+  .dates { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .error { color: #f2a28b; font-size: 18px; min-height: 24px; margin: 0 0 10px; }
+  .row { display: grid; grid-template-columns: 1fr 1.4fr; gap: 12px; }
+  .row button { min-height: 60px; border-radius: 16px; border: 0; font-family: inherit; font-size: 24px; font-weight: 700; cursor: pointer; }
+  .ghost { background: var(--bg); color: var(--chalk); }
+  .go { background: var(--accent); color: var(--ink); }
+  .go:disabled { opacity: .4; cursor: default; }
+  .info { color: var(--muted); font-size: 18px; min-height: 24px; margin: 0 0 10px; }
+  .backup { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); }
+  .backup h3 { margin: 0 0 4px; font-size: 22px; }
+  .backup p { margin: 0 0 12px; font-size: 17px; }
+  .backup .row button { font-size: 20px; min-height: 52px; }
+
+  .toast { position: fixed; left: 50%; top: max(16px, env(safe-area-inset-top)); transform: translate(-50%, -140%); background: var(--accent); color: var(--ink); padding: 14px 22px; border-radius: 16px; font-size: 22px; font-weight: 700; transition: transform .3s ease; z-index: 20; max-width: 92vw; text-align: center; }
+  .toast.show { transform: translate(-50%, 0); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .dot.new, .sheet { animation: none; }
+    .toast { transition: none; }
+  }
+</style>
+</head>
+<body>
+  <header>
+    <div>
+      <div class="title" id="title"></div>
+      <div class="period" id="period"></div>
+    </div>
+    <button class="edit" id="editBtn">Editar meta</button>
+  </header>
+
+  <div class="count" aria-live="polite">
+    <span class="n" id="n">0</span>
+    <span class="goal" id="goalTxt">/ 200</span>
+    <span class="pct" id="pct"></span>
+  </div>
+  <div class="left" id="left"></div>
+  <div class="pace" id="pace"></div>
+
+  <div class="grid" id="grid" aria-hidden="true"></div>
+  <div class="week" id="week" aria-label="Semana atual"></div>
+  <div class="hist" id="hist"></div>
+
+  <div class="spacer"></div>
+
+  <button class="main" id="mainBtn">Treino feito hoje</button>
+  <button class="undo" id="undoBtn" hidden>Desfazer o treino de hoje</button>
+  <button class="undo" id="pastBtn">Esqueci de marcar outro dia</button>
+
+  <div class="scrim" id="past" role="dialog" aria-modal="true" aria-labelledby="pTitle">
+    <div class="sheet">
+      <h2 id="pTitle">Marcar outro dia</h2>
+      <p>Escolha o dia em que você treinou e não registrou.</p>
+      <div class="field">
+        <label for="pDate">Dia do treino</label>
+        <input id="pDate" type="date">
+      </div>
+      <div class="info" id="pInfo" role="status"></div>
+      <div class="row">
+        <button class="ghost" id="pNo">Fechar</button>
+        <button class="go" id="pYes">Registrar este dia</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="scrim" id="confirm" role="dialog" aria-modal="true" aria-labelledby="cTitle">
+    <div class="sheet">
+      <h2 id="cTitle">Registrar o treino de hoje?</h2>
+      <p id="cText"></p>
+      <div class="row">
+        <button class="ghost" id="cNo">Cancelar</button>
+        <button class="go" id="cYes">Confirmar treino</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="scrim" id="setup" role="dialog" aria-modal="true" aria-labelledby="sTitle">
+    <div class="sheet">
+      <h2 id="sTitle">Editar meta</h2>
+      <p>Escolha o título, a quantidade de treinos e o período.</p>
+      <div class="field">
+        <label for="fTitle">Título da meta</label>
+        <input id="fTitle" type="text" maxlength="40" placeholder="Ex.: Treinos 2027">
+      </div>
+      <div class="field">
+        <label for="fGoal">Quantidade de treinos</label>
+        <input id="fGoal" type="number" inputmode="numeric" min="1" max="1000">
+      </div>
+      <div class="dates">
+        <div class="field">
+          <label for="fStart">Data inicial</label>
+          <input id="fStart" type="date">
+        </div>
+        <div class="field">
+          <label for="fEnd">Data final</label>
+          <input id="fEnd" type="date">
+        </div>
+      </div>
+      <div class="error" id="sError" role="alert"></div>
+      <div class="row">
+        <button class="ghost" id="sNo">Cancelar</button>
+        <button class="go" id="sYes">Salvar meta</button>
+      </div>
+      <div class="backup">
+        <h3>Backup dos seus treinos</h3>
+        <p>Os registros ficam só neste aparelho. Exporte de vez em quando e importe se trocar de celular ou de endereço do app.</p>
+        <div class="row">
+          <button class="ghost" id="exportBtn">Exportar</button>
+          <button class="ghost" id="importBtn">Importar</button>
+        </div>
+        <input id="importFile" type="file" accept="application/json,.json" hidden>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  var KEY = 'contador-treinos-v1';
+  var y = new Date().getFullYear();
+  var state = {
+    title: 'Treinos ' + y,
+    goal: 200,
+    start: y + '-01-01',
+    end: y + '-12-31',
+    dates: []
+  };
+
+  function validDate(s) { return typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s); }
+
+  try {
+    var saved = JSON.parse(localStorage.getItem(KEY));
+    if (saved && Array.isArray(saved.dates)) {
+      state.dates = saved.dates.filter(validDate);
+      if (saved.goal > 0) state.goal = saved.goal;
+      if (saved.title) state.title = saved.title;
+      if (validDate(saved.start)) state.start = saved.start;
+      if (validDate(saved.end)) state.end = saved.end;
+    }
+  } catch (e) {}
+
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+  }
+
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function strOf(d) {
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  }
+  function todayStr() { return strOf(new Date()); }
+  function toDate(s) {
+    var p = s.split('-');
+    return new Date(+p[0], +p[1] - 1, +p[2]);
+  }
+  function addDays(s, n) {
+    var d = toDate(s);
+    d.setDate(d.getDate() + n);
+    return strOf(d);
+  }
+  function fmt(s) {
+    return toDate(s).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short', year: 'numeric' });
+  }
+  function daysBetween(a, b) {
+    return Math.round((toDate(b) - toDate(a)) / 86400000);
+  }
+  function periodDates() {
+    return state.dates.filter(function (d) { return d >= state.start && d <= state.end; });
+  }
+  function inPeriod(d) { return d >= state.start && d <= state.end; }
+  function num(n) { return n.toLocaleString('pt-BR', { maximumFractionDigits: 1 }); }
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  function streak(t) {
+    var set = {};
+    state.dates.forEach(function (d) { set[d] = true; });
+    var cur = set[t] ? t : addDays(t, -1);
+    var n = 0;
+    while (set[cur]) { n++; cur = addDays(cur, -1); }
+    return n;
+  }
+
+  function paceText(count, t) {
+    if (count >= state.goal) return '';
+    var remaining = state.goal - count;
+    var parts = [];
+    var s = streak(t);
+    if (s >= 2) parts.push('Sequência de <b>' + s + ' dias</b>');
+
+    if (t >= state.start && t <= state.end) {
+      var daysLeft = daysBetween(t, state.end) + 1;
+      var needed = remaining / (daysLeft / 7);
+      parts.push('Você precisa de <b>' + num(needed) + ' treinos/semana</b> daqui pra frente');
+
+      var sorted = periodDates().slice().sort();
+      var first = sorted.length ? sorted[0] : t;
+      var windowStart = addDays(t, -27);
+      if (windowStart < state.start) windowStart = state.start;
+      if (windowStart < first) windowStart = first;
+      var elapsed = daysBetween(windowStart, t) + 1;
+      var recent = sorted.filter(function (d) { return d >= windowStart && d <= t; }).length;
+      var pace = recent / elapsed * 7;
+      if (recent >= 3 && elapsed >= 14) {
+        var finish = addDays(t, Math.ceil(remaining / (pace / 7)));
+        if (finish <= state.end) {
+          parts.push('no seu ritmo recente (' + num(pace) + '/semana), você bate a meta em <b>' + fmt(finish) + '</b>');
+        } else {
+          parts.push('no seu ritmo recente (' + num(pace) + '/semana), você <b>não bate a meta dentro do período</b>');
+        }
+      }
+    }
+    return parts.join(' · ');
+  }
+
+  function renderWeek(t) {
+    var labels = ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'];
+    var dow = (toDate(t).getDay() + 6) % 7;
+    var monday = addDays(t, -dow);
+    var html = '';
+    for (var i = 0; i < 7; i++) {
+      var d = addDays(monday, i);
+      var cls = (state.dates.indexOf(d) !== -1 ? 'on' : '') + (d === t ? ' today' : '');
+      html += '<div class="' + cls.trim() + '">' + labels[i] + '<br>' + toDate(d).getDate() + '</div>';
+    }
+    $('week').innerHTML = html;
+  }
+
+  function renderHist() {
+    var last = periodDates().slice().sort().reverse().slice(0, 7);
+    if (!last.length) {
+      $('hist').innerHTML = '<h3>Últimos registros</h3><div class="empty">Nenhum treino registrado ainda.</div>';
+      return;
+    }
+    var html = '<h3>Últimos registros</h3>';
+    last.forEach(function (d) {
+      html += '<div class="item"><span>' +
+        toDate(d).toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric', month: 'short' }) +
+        '</span><button data-remove="' + d + '">remover</button></div>';
+    });
+    $('hist').innerHTML = html;
+    Array.prototype.forEach.call($('hist').querySelectorAll('[data-remove]'), function (b) {
+      b.addEventListener('click', function () {
+        var d = b.getAttribute('data-remove');
+        state.dates = state.dates.filter(function (x) { return x !== d; });
+        save();
+        render(false);
+        toast('Treino de ' + fmt(d) + ' removido');
+      });
+    });
+  }
+
+  function render(animateNew) {
+    var count = periodDates().length;
+    var t = todayStr();
+    var done = state.dates.indexOf(t) !== -1;
+
+    $('title').textContent = state.title;
+    $('period').textContent = fmt(state.start) + ' até ' + fmt(state.end);
+    $('n').textContent = count;
+    $('goalTxt').textContent = '/ ' + state.goal;
+    $('pct').textContent = Math.min(100, Math.round(count / state.goal * 100)) + '%';
+
+    var leftTxt;
+    if (count >= state.goal) {
+      leftTxt = 'Meta batida! Você chegou a ' + count + ' treinos.';
+    } else {
+      leftTxt = 'Faltam ' + (state.goal - count) + ' treinos';
+      if (t < state.start) {
+        leftTxt += ' · começa em ' + daysBetween(t, state.start) + ' dias';
+      } else if (t <= state.end) {
+        var dl = daysBetween(t, state.end);
+        leftTxt += ' · ' + (dl === 0 ? 'último dia' : dl + ' dias restantes');
+      } else {
+        leftTxt += ' · período encerrado';
+      }
+    }
+    $('left').textContent = leftTxt;
+    $('pace').innerHTML = paceText(count, t);
+
+    var grid = $('grid');
+    grid.innerHTML = '';
+    grid.className = 'grid' + (state.goal > 200 ? ' wide' : '');
+    var shown = Math.min(state.goal, 500);
+    for (var i = 0; i < shown; i++) {
+      var s = document.createElement('span');
+      s.className = 'dot' + (i < count ? ' on' : '') + (animateNew && i === count - 1 ? ' new' : '');
+      grid.appendChild(s);
+    }
+
+    renderWeek(t);
+    renderHist();
+
+    var btn = $('mainBtn');
+    if (!inPeriod(t)) {
+      btn.disabled = true;
+      btn.textContent = 'Hoje está fora do período';
+    } else if (done) {
+      btn.disabled = true;
+      btn.textContent = 'Treino de hoje registrado';
+    } else {
+      btn.disabled = false;
+      btn.textContent = 'Treino feito hoje';
+    }
+    $('undoBtn').hidden = !(done && inPeriod(t));
+  }
+
+  var toastTimer;
+  function toast(msg) {
+    var t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2600);
+  }
+
+  function open(id) { $(id).classList.add('open'); }
+  function close(id) { $(id).classList.remove('open'); }
+
+  $('mainBtn').addEventListener('click', function () {
+    $('cText').textContent = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+    open('confirm');
+    $('cYes').focus();
+  });
+  $('cNo').addEventListener('click', function () { close('confirm'); });
+  $('cYes').addEventListener('click', function () {
+    var t = todayStr();
+    if (state.dates.indexOf(t) === -1) {
+      state.dates.push(t);
+      save();
+    }
+    close('confirm');
+    render(true);
+    toast('Treino registrado! ' + periodDates().length + ' de ' + state.goal);
+  });
+
+  $('undoBtn').addEventListener('click', function () {
+    var t = todayStr();
+    state.dates = state.dates.filter(function (d) { return d !== t; });
+    save();
+    render(false);
+    toast('Treino de hoje removido');
+  });
+
+  $('editBtn').addEventListener('click', function () {
+    $('fTitle').value = state.title;
+    $('fGoal').value = state.goal;
+    $('fStart').value = state.start;
+    $('fEnd').value = state.end;
+    $('sError').textContent = '';
+    open('setup');
+  });
+  $('sNo').addEventListener('click', function () { close('setup'); });
+  $('sYes').addEventListener('click', function () {
+    var title = $('fTitle').value.trim();
+    var goal = parseInt($('fGoal').value, 10);
+    var start = $('fStart').value;
+    var end = $('fEnd').value;
+    var err = '';
+
+    if (!title) err = 'Digite um título para a meta.';
+    else if (!(goal >= 1 && goal <= 1000)) err = 'A quantidade deve ser entre 1 e 1000.';
+    else if (!start || !end) err = 'Escolha a data inicial e a data final.';
+    else if (end < start) err = 'A data final precisa ser depois da data inicial.';
+
+    if (err) { $('sError').textContent = err; return; }
+
+    state.title = title;
+    state.goal = goal;
+    state.start = start;
+    state.end = end;
+    save();
+    close('setup');
+    render(false);
+    toast('Meta atualizada');
+  });
+
+  $('exportBtn').addEventListener('click', function () {
+    var blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'treinos-backup-' + todayStr() + '.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+    toast('Backup exportado');
+  });
+
+  $('importBtn').addEventListener('click', function () { $('importFile').click(); });
+  $('importFile').addEventListener('change', function () {
+    var file = $('importFile').files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      try {
+        var data = JSON.parse(reader.result);
+        if (!data || !Array.isArray(data.dates)) throw new Error('formato');
+        var before = state.dates.length;
+        data.dates.filter(validDate).forEach(function (d) {
+          if (state.dates.indexOf(d) === -1) state.dates.push(d);
+        });
+        state.dates.sort();
+        if (data.title) state.title = data.title;
+        if (data.goal > 0) state.goal = data.goal;
+        if (validDate(data.start)) state.start = data.start;
+        if (validDate(data.end)) state.end = data.end;
+        save();
+        close('setup');
+        render(false);
+        toast('Backup importado: ' + (state.dates.length - before) + ' treinos novos');
+      } catch (e) {
+        $('sError').textContent = 'Esse arquivo não é um backup válido do app.';
+      }
+      $('importFile').value = '';
+    };
+    reader.readAsText(file);
+  });
+
+  function updatePast() {
+    var v = $('pDate').value;
+    var btn = $('pYes');
+    var info = $('pInfo');
+    btn.disabled = true;
+    btn.textContent = 'Registrar este dia';
+    if (!v) {
+      info.textContent = 'Escolha uma data.';
+    } else if (v > todayStr()) {
+      info.textContent = 'Não dá para registrar um dia no futuro.';
+    } else if (!inPeriod(v)) {
+      info.textContent = 'Esse dia está fora do período da meta (' + fmt(state.start) + ' até ' + fmt(state.end) + ').';
+    } else if (state.dates.indexOf(v) !== -1) {
+      info.textContent = 'Esse dia já está registrado.';
+      btn.textContent = 'Remover este dia';
+      btn.disabled = false;
+    } else {
+      info.textContent = toDate(v).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+      btn.disabled = false;
+    }
+  }
+
+  $('pastBtn').addEventListener('click', function () {
+    $('pDate').max = todayStr();
+    $('pDate').value = addDays(todayStr(), -1);
+    updatePast();
+    open('past');
+  });
+  $('pDate').addEventListener('input', updatePast);
+  $('pDate').addEventListener('change', updatePast);
+  $('pNo').addEventListener('click', function () { close('past'); });
+  $('pYes').addEventListener('click', function () {
+    var v = $('pDate').value;
+    if (!v || v > todayStr() || !inPeriod(v)) return;
+    var short = toDate(v).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' });
+    if (state.dates.indexOf(v) === -1) {
+      state.dates.push(v);
+      state.dates.sort();
+      save();
+      render(false);
+      toast('Treino de ' + short + ' registrado! ' + periodDates().length + ' de ' + state.goal);
+    } else {
+      state.dates = state.dates.filter(function (d) { return d !== v; });
+      save();
+      render(false);
+      toast('Treino de ' + short + ' removido');
+    }
+    updatePast();
+  });
+
+  ['confirm', 'setup', 'past'].forEach(function (id) {
+    $(id).addEventListener('click', function (e) { if (e.target === $(id)) close(id); });
+  });
+
+  render(false);
+
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    navigator.serviceWorker.register('sw.js').catch(function () {});
+  }
+})();
+</script>
+</body>
+</html>
