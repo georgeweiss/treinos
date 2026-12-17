@@ -187,8 +187,18 @@
         <button class="go" id="sYes">Salvar meta</button>
       </div>
       <div class="backup">
-        <h3>Backup dos seus treinos</h3>
-        <p>Os registros ficam só neste aparelho. Exporte de vez em quando e importe se trocar de celular ou de endereço do app.</p>
+        <h3>Backup automático</h3>
+        <p id="syncStatus">Ative uma vez e cada treino marcado é salvo sozinho no seu repositório privado do GitHub.</p>
+        <div class="field">
+          <label for="fToken">Chave de acesso do GitHub (fica só neste aparelho)</label>
+          <input id="fToken" type="password" autocomplete="off" placeholder="Cole a chave aqui">
+        </div>
+        <div class="row">
+          <button class="ghost" id="tokenBtn">Ativar backup automático</button>
+          <button class="ghost" id="restoreBtn">Restaurar do backup</button>
+        </div>
+        <h3 style="margin-top:20px">Backup manual</h3>
+        <p>Exportar e importar arquivo, se preferir guardar por conta própria.</p>
         <div class="row">
           <button class="ghost" id="exportBtn">Exportar</button>
           <button class="ghost" id="importBtn">Importar</button>
@@ -225,8 +235,66 @@
     }
   } catch (e) {}
 
+  var TOKEN_KEY = 'contador-treinos-token';
+  var syncTimer = null;
+  var syncing = false;
+  var syncAgain = false;
+
   function save() {
     try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+    scheduleSync();
+  }
+
+  function ghToken() {
+    try { return localStorage.getItem(TOKEN_KEY) || ''; } catch (e) { return ''; }
+  }
+  function setSyncStatus(msg) {
+    var el = document.getElementById('syncStatus');
+    if (el) el.textContent = msg;
+  }
+  function scheduleSync() {
+    if (!ghToken()) return;
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(syncBackup, 800);
+  }
+  function ghFetch(method, body) {
+    return fetch('https://api.github.com/repos/georgeweiss/treinos-dados/contents/backup.json', {
+      method: method,
+      headers: {
+        'Authorization': 'Bearer ' + ghToken(),
+        'Accept': 'application/vnd.github+json',
+        'Content-Type': 'application/json'
+      },
+      body: body ? JSON.stringify(body) : undefined
+    });
+  }
+  function syncBackup() {
+    if (!ghToken()) return;
+    if (syncing) { syncAgain = true; return; }
+    syncing = true;
+    setSyncStatus('Salvando backup automático...');
+    ghFetch('GET').then(function (r) {
+      if (r.status === 404) return null;
+      if (!r.ok) throw new Error('leitura ' + r.status);
+      return r.json();
+    }).then(function (cur) {
+      var body = {
+        message: 'Backup automático dos treinos',
+        content: btoa(unescape(encodeURIComponent(JSON.stringify(state, null, 2))))
+      };
+      if (cur && cur.sha) body.sha = cur.sha;
+      return ghFetch('PUT', body);
+    }).then(function (r) {
+      if (!r.ok) throw new Error('gravação ' + r.status);
+      var now = new Date();
+      setSyncStatus('Backup automático ativo. Último salvamento às ' +
+        pad(now.getHours()) + ':' + pad(now.getMinutes()) + '.');
+    }).catch(function () {
+      setSyncStatus('Não consegui salvar o backup automático agora (sem internet ou chave inválida). Seus treinos continuam salvos neste aparelho e eu tento de novo na próxima alteração.');
+    }).then(function () {
+      syncing = false;
+      if (syncAgain) { syncAgain = false; scheduleSync(); }
+    });
   }
 
   function pad(n) { return (n < 10 ? '0' : '') + n; }
@@ -458,6 +526,47 @@
     close('setup');
     render(false);
     toast('Meta atualizada');
+  });
+
+  if (ghToken()) {
+    setSyncStatus('Backup automático ativo neste aparelho.');
+  }
+  $('tokenBtn').addEventListener('click', function () {
+    var t = $('fToken').value.trim();
+    if (!t) { setSyncStatus('Cole a chave de acesso do GitHub no campo acima primeiro.'); return; }
+    try { localStorage.setItem(TOKEN_KEY, t); } catch (e) {}
+    $('fToken').value = '';
+    toast('Backup automático ativado');
+    syncBackup();
+  });
+  $('restoreBtn').addEventListener('click', function () {
+    if (!ghToken()) { setSyncStatus('Ative o backup automático com a chave primeiro, depois restaure.'); return; }
+    setSyncStatus('Buscando o backup salvo...');
+    ghFetch('GET').then(function (r) {
+      if (r.status === 404) throw new Error('vazio');
+      if (!r.ok) throw new Error('leitura ' + r.status);
+      return r.json();
+    }).then(function (cur) {
+      var data = JSON.parse(decodeURIComponent(escape(atob(cur.content.replace(/\n/g, '')))));
+      if (!data || !Array.isArray(data.dates)) throw new Error('formato');
+      var before = state.dates.length;
+      data.dates.filter(validDate).forEach(function (d) {
+        if (state.dates.indexOf(d) === -1) state.dates.push(d);
+      });
+      state.dates.sort();
+      if (data.title) state.title = data.title;
+      if (data.goal > 0) state.goal = data.goal;
+      if (validDate(data.start)) state.start = data.start;
+      if (validDate(data.end)) state.end = data.end;
+      save();
+      close('setup');
+      render(false);
+      toast('Backup restaurado: ' + (state.dates.length - before) + ' treinos novos');
+    }).catch(function (e) {
+      setSyncStatus(e && e.message === 'vazio'
+        ? 'Ainda não há backup salvo no GitHub. Marque um treino ou ative o backup para criar o primeiro.'
+        : 'Não consegui buscar o backup agora (sem internet ou chave inválida).');
+    });
   });
 
   $('exportBtn').addEventListener('click', function () {
