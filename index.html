@@ -30,14 +30,13 @@
     padding: max(18px, env(safe-area-inset-top)) 18px max(22px, env(safe-area-inset-bottom));
     max-width: 520px; margin: 0 auto;
   }
-  header { padding: 2px 0; }
-  .header-top { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 42px; }
-  .eyebrow { color: var(--accent); font-size: 13px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
-  .title { margin: 4px 0 0; font-size: 36px; font-weight: 800; line-height: 1; letter-spacing: -.015em; overflow-wrap: anywhere; }
+  header { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 2px 0; }
+  .eyebrow { color: var(--accent); font-size: 13px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; margin-bottom: 5px; }
+  .title { margin: 0; font-size: 36px; font-weight: 800; line-height: 1; letter-spacing: -.01em; color: var(--chalk); overflow-wrap: anywhere; }
   .period { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 14px; font-weight: 600; margin-top: 10px; padding: 5px 10px; border: 1px solid var(--line); border-radius: 999px; background: rgba(255,255,255,.025); font-variant-numeric: tabular-nums; }
   .period::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); flex: none; }
-  .edit { flex: none; width: 42px; height: 42px; display: grid; place-items: center; background: var(--surface); border: 1px solid var(--line); color: var(--muted); padding: 0; border-radius: 50%; cursor: pointer; }
-  .edit svg { width: 21px; height: 21px; display: block; }
+  .edit { flex: none; width: 46px; height: 46px; display: grid; place-items: center; background: var(--surface); border: 1px solid var(--line); color: var(--chalk); padding: 0; border-radius: 50%; cursor: pointer; }
+  .edit svg { width: 26px; height: 26px; display: block; }
 
   .count { margin: 14px 0 2px; display: flex; align-items: baseline; gap: 10px; }
   .count .n { font-size: 76px; font-weight: 700; line-height: .9; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
@@ -138,12 +137,12 @@
 </head>
 <body>
   <header>
-    <div class="header-top">
+    <div>
       <div class="eyebrow">Meta atual</div>
-      <button class="edit" id="editBtn" type="button" aria-label="Editar meta" title="Editar meta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
+      <h1 class="title" id="title"></h1>
+      <div class="period" id="period"></div>
     </div>
-    <h1 class="title" id="title"></h1>
-    <div class="period" id="period"></div>
+    <button class="edit" id="editBtn" type="button" aria-label="Editar meta" title="Editar meta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
   </header>
 
   <div class="progress-head">

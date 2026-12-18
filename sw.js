@@ -1,4 +1,4 @@
-var CACHE = 'treinos-v8';
+var CACHE = 'treinos-v9';
 var FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg'];
 
 self.addEventListener('install', function (e) {
