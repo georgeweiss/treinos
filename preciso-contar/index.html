@@ -896,17 +896,6 @@
           <p class="stuck">Fiquei a pé em Campo Grande 😅</p>
           <p class="signature">— Neilton George</p>
 
-          <button class="btn-big track-btn" id="trackBtn" type="button">Acompanhar onde estou</button>
-
-          <!-- live tracking section: ready to receive the real link/position -->
-          <section class="live" id="ondeEstou" aria-label="Onde estou agora">
-            <h2>Onde estou agora</h2>
-            <div class="mini-map"><iframe id="liveMapFrame" title="Mapa com a minha localização atual" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe></div>
-            <p class="eta" id="etaText">Chegada em Campo Grande: <strong>depois das 17:30</strong></p>
-            <p class="updated" id="updatedText">Última atualização: —</p>
-            <p class="note" id="placeText">Minha localização atualiza aqui a cada 10 minutos.</p>
-          </section>
-
           <button class="again" id="againBtn" type="button">Ver de novo</button>
         </div>
       </section>
@@ -1430,14 +1419,6 @@
           if (fliesRaf != null) { cancelAnimationFrame(fliesRaf); fliesRaf = null; }
           fctx2.clearRect(0, 0, flies.width, flies.height);
         }
-
-        /* tracking button scrolls to the live section (no fake destination) */
-        document.getElementById("trackBtn").addEventListener("click", function () {
-          chime(988, 0.03);
-          document.getElementById("ondeEstou").scrollIntoView({
-            behavior: reduced ? "auto" : "smooth",
-            block: "start"
-          });
         });
 
         /* ================= RESET ================= */
@@ -1475,29 +1456,5 @@
       })();
     </script>
   
-<script>
-(function(){
-  var lastKey="";
-  function fmt(ts){ try{ return new Date(ts).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit",timeZone:"America/Campo_Grande"}); }catch(e){ return ts; } }
-  function load(){
-    fetch("location.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json();}).then(function(d){
-      if(d.eta) document.getElementById("etaText").innerHTML="Chegada em Campo Grande: <strong>"+d.eta+"</strong>";
-      if(d.ts) document.getElementById("updatedText").textContent="Última atualização: "+fmt(d.ts);
-      if(d.place) document.getElementById("placeText").textContent="Agora estou perto de "+d.place+". A localização atualiza a cada 10 minutos.";
-      if(typeof d.lat==="number" && typeof d.lon==="number"){
-        var key=d.lat.toFixed(4)+","+d.lon.toFixed(4);
-        if(key!==lastKey){
-          lastKey=key;
-          document.getElementById("liveMapFrame").src="https://maps.google.com/maps?q="+d.lat+","+d.lon+"&z=8&hl=pt-BR&output=embed";
-        }
-      }
-    }).catch(function(){});
-  }
-  load();
-  setInterval(load,60000);
-  var btn=document.getElementById("trackBtn");
-  if(btn) btn.addEventListener("click",function(){ setTimeout(load,600); });
-})();
-</script>
 </body>
 </html>
