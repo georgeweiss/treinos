@@ -1110,7 +1110,7 @@
           fctx.fillRect(0, 0, fogW, fogH);
         }
 
-        function brushRadius() { return Math.max(46, Math.min(fogW, fogH) * 0.16); }
+        function brushRadius() { return Math.max(58, Math.min(fogW, fogH) * 0.20); }
 
         function eraseAt(px, py) {
           var r = brushRadius();
@@ -1178,7 +1178,7 @@
           lastPt = { x: px, y: py };
           wipeSound();
           var coverage = gridHit / (gridCols * gridRows);
-          if (coverage >= 0.37) finishFog();
+          if (coverage >= 0.20) finishFog();
         }
 
         function fogPoint(e) {
@@ -1202,6 +1202,23 @@
           e.preventDefault();
         });
         function endWipe() { wiping = false; lastPt = null; }
+        wrap.addEventListener("touchstart", function (e) {
+          if (fogDone || !e.touches.length) return;
+          wiping = true;
+          hint.classList.add("hide");
+          var t = e.touches[0], rect = fog.getBoundingClientRect();
+          lastPt = null;
+          wipeTo(t.clientX - rect.left, t.clientY - rect.top);
+          e.preventDefault();
+        }, { passive: false });
+        wrap.addEventListener("touchmove", function (e) {
+          if (!wiping || fogDone || !e.touches.length) return;
+          var t = e.touches[0], rect = fog.getBoundingClientRect();
+          wipeTo(t.clientX - rect.left, t.clientY - rect.top);
+          e.preventDefault();
+        }, { passive: false });
+        wrap.addEventListener("touchend", endWipe);
+        wrap.addEventListener("touchcancel", endWipe);
         wrap.addEventListener("pointerup", endWipe);
         wrap.addEventListener("pointercancel", endWipe);
 
@@ -1452,6 +1469,8 @@
         });
         sizeFog();
         updateBus();
+        window.addEventListener("load", function () { sizeFog(); updateBus(); });
+        requestAnimationFrame(function () { sizeFog(); });
       })();
     </script>
   
