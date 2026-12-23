@@ -1,0 +1,1516 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="data:," />
+    <title>Preciso contar uma coisa</title>
+    <meta property="og:title" content="Preciso contar uma coisa" />
+    <meta property="og:description" content="Passe o dedo no vidro." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700;6..12,800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg-deep: #071a26;
+        --bg-teal: #0b2a33;
+        --cream: #f6eedb;
+        --cream-dim: #d9cdb2;
+        --gold: #c9a45c;
+        --gold-bright: #e8cd8f;
+        --amber: #ffb65c;
+        --ink: #10262b;
+      }
+      * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+      html, body { height: 100%; }
+      body {
+        margin: 0;
+        font-family: "Nunito Sans", system-ui, sans-serif;
+        color: var(--cream);
+        background:
+          radial-gradient(120% 70% at 50% -10%, #16404e 0%, transparent 55%),
+          radial-gradient(90% 60% at 85% 110%, #14382c 0%, transparent 55%),
+          linear-gradient(180deg, var(--bg-teal) 0%, var(--bg-deep) 70%);
+        overflow: hidden;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      body::after {
+        content: "";
+        position: fixed; inset: 0;
+        pointer-events: none;
+        background: radial-gradient(115% 90% at 50% 45%, transparent 55%, rgba(2, 10, 12, 0.5) 100%);
+        z-index: 40;
+      }
+      main {
+        position: relative;
+        z-index: 1;
+        height: 100dvh;
+        max-width: 600px;
+        margin: 0 auto;
+        padding: 14px 20px calc(16px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        display: flex;
+        flex-direction: column;
+      }
+
+      /* sound toggle */
+      #soundBtn {
+        position: fixed;
+        top: calc(12px + env(safe-area-inset-top, 0px));
+        right: 14px;
+        z-index: 60;
+        display: flex; align-items: center; gap: 7px;
+        appearance: none;
+        border: 1px solid rgba(232, 205, 143, 0.45);
+        background: rgba(8, 28, 34, 0.72);
+        color: var(--cream);
+        font-family: "Nunito Sans", sans-serif;
+        font-size: 0.92rem; font-weight: 700;
+        padding: 9px 14px; min-height: 42px;
+        border-radius: 999px;
+        cursor: pointer;
+        backdrop-filter: blur(6px);
+      }
+      #soundBtn .waves { transition: opacity 0.25s ease; }
+      #soundBtn.muted .waves { opacity: 0.15; }
+      #soundBtn .slash { opacity: 0; transition: opacity 0.25s ease; }
+      #soundBtn.muted .slash { opacity: 1; }
+
+      /* progress dots */
+      .dots {
+        display: flex; justify-content: center; gap: 10px;
+        padding: 6px 0 4px;
+        flex: none;
+      }
+      .dots span {
+        width: 8px; height: 8px; border-radius: 50%;
+        background: rgba(246, 238, 219, 0.22);
+        transition: background 0.6s ease, transform 0.6s ease;
+      }
+      .dots span.on { background: var(--gold-bright); transform: scale(1.25); box-shadow: 0 0 10px rgba(232, 205, 143, 0.8); }
+
+      .stage {
+        flex: 1;
+        min-height: 0;
+        display: none;
+        flex-direction: column;
+        align-items: center;
+      }
+      .stage.active { display: flex; animation: stageIn 0.9s ease both; }
+      @keyframes stageIn {
+        from { opacity: 0; transform: translateY(14px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+
+      .eyebrow {
+        margin: 10px 0 0;
+        font-size: 0.82rem;
+        font-weight: 800;
+        letter-spacing: 0.32em;
+        text-transform: uppercase;
+        color: var(--gold);
+        text-align: center;
+      }
+      h1.title {
+        margin: 8px 0 4px;
+        font-family: "Playfair Display", Georgia, serif;
+        font-weight: 600;
+        font-size: clamp(2rem, 8.5vw, 2.9rem);
+        line-height: 1.12;
+        text-align: center;
+        color: var(--cream);
+        text-wrap: balance;
+      }
+      .rule {
+        display: flex; align-items: center; gap: 12px;
+        margin: 12px 0 16px;
+        flex: none;
+      }
+      .rule::before, .rule::after {
+        content: ""; height: 1px; width: 52px;
+        background: linear-gradient(90deg, transparent, var(--gold));
+      }
+      .rule::after { background: linear-gradient(90deg, var(--gold), transparent); }
+      .rule i {
+        width: 7px; height: 7px; transform: rotate(45deg);
+        background: var(--gold-bright);
+        box-shadow: 0 0 8px rgba(232, 205, 143, 0.9);
+      }
+
+      /* ---------- Stage 1 : foggy window ---------- */
+      .window-wrap {
+        position: relative;
+        flex: 1;
+        min-height: 0;
+        width: min(100%, 460px);
+        border-radius: 26px;
+        overflow: hidden;
+        border: 1px solid rgba(232, 205, 143, 0.35);
+        box-shadow:
+          0 30px 60px rgba(0, 0, 0, 0.5),
+          inset 0 0 0 6px rgba(6, 20, 24, 0.55),
+          inset 0 0 60px rgba(0, 0, 0, 0.35);
+        touch-action: none;
+        cursor: pointer;
+        background: #0a2436;
+      }
+      .window-wrap svg.scene {
+        position: absolute; inset: 0;
+        width: 100%; height: 100%;
+        display: block;
+      }
+      .window-phrase {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 8% 10%;
+        text-align: center;
+        pointer-events: none;
+      }
+      .window-phrase p {
+        margin: 0;
+        font-family: "Playfair Display", Georgia, serif;
+        font-style: italic;
+        font-weight: 600;
+        font-size: clamp(1.7rem, 7.2vw, 2.5rem);
+        line-height: 1.3;
+        color: #fff6e0;
+        text-shadow: 0 2px 18px rgba(0, 0, 0, 0.85), 0 0 42px rgba(255, 182, 92, 0.35);
+        text-wrap: balance;
+      }
+      #fog {
+        position: absolute; inset: 0;
+        width: 100%; height: 100%;
+        display: block;
+        transition: opacity 1.4s ease;
+      }
+      #fog.gone { opacity: 0; pointer-events: none; }
+      .hint-ring {
+        position: absolute;
+        left: 50%; top: 58%;
+        width: 74px; height: 74px;
+        margin: -37px 0 0 -37px;
+        border-radius: 50%;
+        border: 2px solid rgba(255, 246, 224, 0.85);
+        box-shadow: 0 0 24px rgba(255, 214, 140, 0.55), inset 0 0 18px rgba(255, 255, 255, 0.25);
+        pointer-events: none;
+        animation: hintMove 3.2s ease-in-out infinite;
+        transition: opacity 0.4s ease;
+      }
+      .hint-ring::after {
+        content: "";
+        position: absolute; inset: 26px;
+        border-radius: 50%;
+        background: rgba(255, 246, 224, 0.9);
+        box-shadow: 0 0 14px rgba(255, 214, 140, 0.9);
+      }
+      @keyframes hintMove {
+        0%, 100% { transform: translate(-56px, 10px); }
+        50% { transform: translate(56px, -16px); }
+      }
+      .hint-ring.hide { opacity: 0; }
+
+      /* ---------- shared controls ---------- */
+      .controls {
+        flex: none;
+        min-height: 104px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-start;
+        padding-top: 18px;
+        gap: 6px;
+        width: 100%;
+      }
+      .instruction {
+        display: flex; align-items: center; gap: 12px;
+        font-size: clamp(1.3rem, 5.6vw, 1.6rem);
+        font-weight: 800;
+        color: var(--cream);
+        text-align: center;
+        margin: 0;
+        min-height: 52px;
+      }
+      .btn-big {
+        appearance: none;
+        border: 1px solid rgba(232, 205, 143, 0.7);
+        background: linear-gradient(180deg, #e8cd8f, #c9a45c);
+        color: #2a1f08;
+        font-family: "Nunito Sans", sans-serif;
+        font-size: 1.35rem;
+        font-weight: 800;
+        letter-spacing: 0.02em;
+        padding: 16px 52px;
+        min-height: 60px;
+        border-radius: 999px;
+        cursor: pointer;
+        box-shadow: 0 12px 30px rgba(201, 164, 92, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+        transition: transform 0.15s ease;
+      }
+      .btn-big:active { transform: scale(0.97); }
+      .btn-big[hidden] { display: none; }
+      .btn-big.pop { animation: popIn 0.7s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+      @keyframes popIn {
+        from { opacity: 0; transform: translateY(16px) scale(0.94); }
+        to { opacity: 1; transform: translateY(0) scale(1); }
+      }
+      .skip {
+        appearance: none;
+        background: none; border: none;
+        color: rgba(217, 205, 178, 0.75);
+        font-family: "Nunito Sans", sans-serif;
+        font-size: 1rem;
+        font-weight: 600;
+        text-decoration: underline;
+        text-underline-offset: 4px;
+        padding: 12px 18px;
+        min-height: 44px;
+        cursor: pointer;
+      }
+      .skip:active { color: var(--cream); }
+
+      /* ---------- Stage 2 : map + message card ---------- */
+      .map-wrap {
+        position: relative;
+        flex: 1;
+        min-height: 0;
+        width: min(100%, 480px);
+        border-radius: 26px;
+        overflow: hidden;
+        border: 1px solid rgba(232, 205, 143, 0.3);
+        background:
+          radial-gradient(80% 55% at 78% 88%, rgba(255, 182, 92, 0.10), transparent 60%),
+          radial-gradient(70% 50% at 18% 30%, rgba(64, 145, 140, 0.16), transparent 60%),
+          linear-gradient(165deg, #0e3138 0%, #0a2229 60%, #081a20 100%);
+        box-shadow: 0 30px 60px rgba(0, 0, 0, 0.5), inset 0 0 60px rgba(0, 0, 0, 0.3);
+        touch-action: none;
+        cursor: grab;
+        outline: none;
+      }
+      .map-wrap:focus-visible { border-color: var(--gold-bright); }
+      .map-wrap:active { cursor: grabbing; }
+      .map-wrap svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+      .city-dot { fill: #39565c; stroke: rgba(246, 238, 219, 0.35); stroke-width: 1.5; transition: fill 0.6s ease; }
+      .city-halo { fill: rgba(255, 182, 92, 0); transition: fill 0.8s ease; }
+      .city-label {
+        font-family: "Nunito Sans", sans-serif;
+        font-size: 17px;
+        font-weight: 700;
+        fill: rgba(217, 205, 178, 0.55);
+        transition: fill 0.6s ease;
+      }
+      .city.lit .city-dot { fill: var(--amber); stroke: #ffe2b0; filter: drop-shadow(0 0 6px rgba(255, 182, 92, 0.95)); }
+      .city.lit .city-halo { fill: rgba(255, 182, 92, 0.16); }
+      .city.lit .city-label { fill: var(--cream); }
+      .house-win { fill: #2c454c; transition: fill 0.8s ease; }
+      .map-house.lit .house-win { fill: var(--amber); filter: drop-shadow(0 0 7px rgba(255, 182, 92, 1)); }
+      .map-house.lit .house-body { stroke: rgba(232, 205, 143, 0.9); }
+      #traffic, #clock { opacity: 0; transition: opacity 0.9s ease; }
+      #traffic.show, #clock.show { opacity: 1; }
+      .clock-hand { transform-origin: 0 0; }
+      #clock.show .clock-hand-min { animation: tick 2.4s steps(12) infinite; }
+      #clock.show .clock-hand-hour { animation: tick 28.8s linear infinite; }
+      @keyframes tick { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+      #bus { filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 12px rgba(255, 182, 92, 0.45)); }
+
+      /* one big message at a time, fixed card at the bottom */
+      .msg-card {
+        flex: none;
+        width: min(100%, 480px);
+        margin-top: 14px;
+        background: rgba(10, 32, 38, 0.88);
+        border: 1px solid rgba(232, 205, 143, 0.4);
+        border-radius: 22px;
+        padding: 16px 22px 18px;
+        text-align: center;
+        box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+      }
+      .msg-card .drag-hint {
+        margin: 0 0 6px;
+        font-size: 1.02rem;
+        font-weight: 800;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--gold-bright);
+        display: flex; align-items: center; justify-content: center; gap: 9px;
+      }
+      .msg-card .drag-hint svg { animation: nudge 1.8s ease-in-out infinite; }
+      @keyframes nudge {
+        0%, 100% { transform: translateX(-3px); }
+        50% { transform: translateX(4px); }
+      }
+      #mapPhrase {
+        margin: 0;
+        min-height: 2.6em;
+        display: flex; align-items: center; justify-content: center;
+        font-family: "Playfair Display", Georgia, serif;
+        font-style: italic;
+        font-weight: 600;
+        font-size: clamp(1.55rem, 6.6vw, 2.05rem);
+        line-height: 1.28;
+        color: #fff6e0;
+        text-wrap: balance;
+        transition: opacity 0.35s ease, transform 0.35s ease;
+      }
+      #mapPhrase.fading { opacity: 0; transform: translateY(7px); }
+
+      /* ---------- Stage 3 : reveal ---------- */
+      #fireflies {
+        position: fixed; inset: 0;
+        width: 100%; height: 100%;
+        pointer-events: none;
+        z-index: 2;
+        opacity: 0;
+        transition: opacity 1.6s ease;
+      }
+      #fireflies.on { opacity: 1; }
+      .reveal-scroll {
+        flex: 1;
+        min-height: 0;
+        width: 100%;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        padding: 4px 2px 30px;
+        scrollbar-width: none;
+      }
+      .reveal-scroll::-webkit-scrollbar { display: none; }
+      .house-art { width: min(80vw, 350px); flex: none; }
+      .house-art .win { fill: var(--amber); filter: drop-shadow(0 0 9px rgba(255, 182, 92, 0.95)); }
+      .house-art .lamp { animation: lampGlow 2.6s ease-in-out infinite; }
+      @keyframes lampGlow {
+        0%, 100% { opacity: 0.55; }
+        50% { opacity: 1; }
+      }
+      .reveal-line1 {
+        margin: 16px 0 0;
+        font-family: "Playfair Display", Georgia, serif;
+        font-weight: 700;
+        font-size: clamp(1.8rem, 7.8vw, 2.55rem);
+        line-height: 1.25;
+        color: #fff6e0;
+        text-wrap: balance;
+        max-width: 16em;
+      }
+      .block {
+        width: min(100%, 520px);
+        margin-top: 20px;
+        text-align: left;
+        background: rgba(246, 238, 219, 0.06);
+        border: 1px solid rgba(232, 205, 143, 0.28);
+        border-radius: 20px;
+        padding: 18px 22px 20px;
+      }
+      .block h2 {
+        margin: 0 0 8px;
+        font-size: 0.95rem;
+        font-weight: 800;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: var(--gold-bright);
+      }
+      .block p {
+        margin: 0;
+        font-size: clamp(1.22rem, 5.4vw, 1.45rem);
+        line-height: 1.55;
+        font-weight: 600;
+        color: var(--cream);
+      }
+      .block p + p { margin-top: 10px; }
+      .block strong { color: var(--gold-bright); font-weight: 800; }
+      .stuck {
+        margin: 26px 0 0;
+        font-family: "Playfair Display", Georgia, serif;
+        font-style: italic;
+        font-weight: 600;
+        font-size: clamp(1.6rem, 7vw, 2.1rem);
+        color: #fff6e0;
+      }
+      .signature {
+        margin: 14px 0 0;
+        font-family: "Playfair Display", Georgia, serif;
+        font-style: italic;
+        font-weight: 600;
+        font-size: clamp(1.5rem, 6.4vw, 1.9rem);
+        color: var(--gold-bright);
+      }
+      .track-btn { margin-top: 30px; }
+
+      /* ---------- live section ---------- */
+      .live {
+        width: min(100%, 520px);
+        margin-top: 34px;
+        background: rgba(10, 32, 38, 0.88);
+        border: 1px solid rgba(232, 205, 143, 0.4);
+        border-radius: 24px;
+        padding: 22px 22px 24px;
+        box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+        scroll-margin-top: 16px;
+      }
+      .live h2 {
+        margin: 0;
+        font-family: "Playfair Display", Georgia, serif;
+        font-weight: 700;
+        font-size: clamp(1.55rem, 6.6vw, 2rem);
+        color: #fff6e0;
+      }
+      .live .mini-map {
+        margin-top: 16px;
+        border-radius: 16px;
+        overflow: hidden;
+        border: 1px solid rgba(232, 205, 143, 0.25);
+        background: linear-gradient(165deg, #0e3138 0%, #081a20 100%);
+      }
+      .live .mini-map svg { display: block; width: 100%; height: auto; }
+      .live .eta {
+        margin: 18px 0 0;
+        font-size: clamp(1.25rem, 5.6vw, 1.5rem);
+        font-weight: 800;
+        line-height: 1.4;
+        color: var(--cream);
+        text-wrap: balance;
+      }
+      .live .eta strong { color: var(--gold-bright); }
+      .live .updated {
+        margin: 10px 0 0;
+        font-size: 1.08rem;
+        font-weight: 600;
+        color: var(--cream-dim);
+      }
+      .live .note {
+        margin: 14px 0 0;
+        font-size: 1.05rem;
+        line-height: 1.5;
+        font-weight: 600;
+        color: var(--cream-dim);
+        text-wrap: balance;
+      }
+      .again {
+        appearance: none;
+        background: none;
+        border: 1px solid rgba(232, 205, 143, 0.45);
+        color: var(--cream-dim);
+        font-family: "Nunito Sans", sans-serif;
+        font-size: 1.02rem;
+        font-weight: 700;
+        padding: 12px 30px;
+        min-height: 48px;
+        border-radius: 999px;
+        cursor: pointer;
+        margin-top: 30px;
+        flex: none;
+      }
+      .again:active { color: var(--cream); border-color: var(--gold-bright); }
+
+      @media (prefers-reduced-motion: reduce) {
+        .hint-ring, .house-art .lamp, .msg-card .drag-hint svg,
+        #clock.show .clock-hand-min, #clock.show .clock-hand-hour { animation: none; }
+        .stage.active, .btn-big.pop { animation: none; }
+      }
+    </style>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>#liveMap{height:300px;width:100%;background:#0e3138}.leaflet-container{font-family:"Nunito Sans",sans-serif}</style>
+</head>
+  <body>
+    <canvas id="fireflies" aria-hidden="true"></canvas>
+
+    <button id="soundBtn" type="button" aria-pressed="false" aria-label="Ligar ou desligar o som">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4Z" fill="#e8cd8f"/>
+        <g class="waves" stroke="#e8cd8f" stroke-width="1.8" stroke-linecap="round">
+          <path d="M15 9.2a4 4 0 0 1 0 5.6"/>
+          <path d="M17.4 6.8a7.4 7.4 0 0 1 0 10.4"/>
+        </g>
+        <path class="slash" d="M4 4l16 16" stroke="#ff9d7a" stroke-width="2.2" stroke-linecap="round"/>
+      </svg>
+      <span id="soundLabel">Som ligado</span>
+    </button>
+
+    <main>
+      <div class="dots" aria-hidden="true"><span class="on"></span><span></span><span></span></div>
+
+      <!-- ============ STAGE 1 : FOGGY WINDOW ============ -->
+      <section class="stage active" id="stage1" aria-label="Primeira parte">
+        <p class="eyebrow">Oi, mãe. Oi, pai.</p>
+        <h1 class="title">Preciso contar uma coisa pra vocês</h1>
+        <div class="rule" aria-hidden="true"><i></i></div>
+
+        <div class="window-wrap" id="windowWrap">
+          <svg class="scene" viewBox="0 0 400 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <defs>
+              <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#0a2440" />
+                <stop offset="0.55" stop-color="#10394a" />
+                <stop offset="1" stop-color="#17453a" />
+              </linearGradient>
+              <radialGradient id="moonGlow" cx="0.5" cy="0.5" r="0.5">
+                <stop offset="0" stop-color="#ffedb8" stop-opacity="0.85" />
+                <stop offset="0.35" stop-color="#ffedb8" stop-opacity="0.28" />
+                <stop offset="1" stop-color="#ffedb8" stop-opacity="0" />
+              </radialGradient>
+              <radialGradient id="lampGlow" cx="0.5" cy="0.5" r="0.5">
+                <stop offset="0" stop-color="#ffc978" stop-opacity="0.95" />
+                <stop offset="1" stop-color="#ffc978" stop-opacity="0" />
+              </radialGradient>
+              <linearGradient id="road" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#1d3438" />
+                <stop offset="1" stop-color="#0c1e24" />
+              </linearGradient>
+            </defs>
+            <rect width="400" height="500" fill="url(#sky)" />
+            <!-- stars of a summer night -->
+            <g fill="#fdf3d0">
+              <circle cx="42" cy="52" r="1.8" opacity="0.9" /><circle cx="96" cy="30" r="1.3" opacity="0.6" />
+              <circle cx="150" cy="70" r="1.6" opacity="0.8" /><circle cx="210" cy="38" r="1.2" opacity="0.55" />
+              <circle cx="262" cy="84" r="1.7" opacity="0.85" /><circle cx="356" cy="44" r="1.4" opacity="0.7" />
+              <circle cx="66" cy="118" r="1.3" opacity="0.6" /><circle cx="330" cy="128" r="1.5" opacity="0.75" />
+              <circle cx="186" cy="112" r="1.1" opacity="0.5" /><circle cx="120" cy="150" r="1.2" opacity="0.5" />
+              <circle cx="24" cy="176" r="1.4" opacity="0.6" /><circle cx="378" cy="190" r="1.3" opacity="0.6" />
+              <circle cx="292" cy="160" r="1.1" opacity="0.5" /><circle cx="238" cy="140" r="1.3" opacity="0.65" />
+            </g>
+            <!-- moon -->
+            <circle cx="316" cy="78" r="58" fill="url(#moonGlow)" />
+            <circle cx="316" cy="78" r="21" fill="#f7ead0" />
+            <circle cx="308" cy="72" r="4" fill="#e8d9ba" opacity="0.7" />
+            <circle cx="323" cy="86" r="3" fill="#e8d9ba" opacity="0.6" />
+            <!-- cerrado hills -->
+            <path d="M0,268 Q90,224 180,252 T400,238 V500 H0 Z" fill="#0f2f2c" />
+            <path d="M0,306 Q120,268 230,292 T400,284 V500 H0 Z" fill="#0b2622" />
+            <!-- warm lights of a small town far away -->
+            <g>
+              <circle cx="52" cy="292" r="14" fill="url(#lampGlow)" /><circle cx="52" cy="292" r="2.6" fill="#ffd9a0" />
+              <circle cx="96" cy="306" r="11" fill="url(#lampGlow)" /><circle cx="96" cy="306" r="2.1" fill="#ffd9a0" />
+              <circle cx="330" cy="296" r="13" fill="url(#lampGlow)" /><circle cx="330" cy="296" r="2.4" fill="#ffd9a0" />
+              <circle cx="364" cy="312" r="10" fill="url(#lampGlow)" /><circle cx="364" cy="312" r="2" fill="#ffd9a0" />
+              <circle cx="140" cy="318" r="9" fill="url(#lampGlow)" /><circle cx="140" cy="318" r="1.8" fill="#ffd9a0" />
+            </g>
+            <!-- palm + cerrado silhouettes -->
+            <g stroke="#071a16" stroke-linecap="round" fill="none">
+              <path d="M46,500 Q40,440 52,398" stroke-width="9" />
+              <path d="M52,398 Q22,378 4,388 M52,398 Q34,370 14,366 M52,398 Q56,368 76,358 M52,398 Q80,382 98,392 M52,398 Q72,372 92,374" stroke-width="6" />
+              <path d="M352,500 Q358,436 344,392" stroke-width="9" />
+              <path d="M344,392 Q314,374 296,384 M344,392 Q328,364 308,360 M344,392 Q346,362 366,352 M344,392 Q372,378 390,386 M344,392 Q364,366 384,368" stroke-width="6" />
+            </g>
+            <g fill="#071a16">
+              <ellipse cx="96" cy="486" rx="42" ry="20" />
+              <ellipse cx="308" cy="490" rx="48" ry="22" />
+              <path d="M104,500 q4,-34 14,-44 q2,26 8,44 Z" />
+              <path d="M282,500 q-2,-30 -12,-40 q-4,24 -10,40 Z" />
+            </g>
+            <!-- fireflies -->
+            <g fill="#ffe9a8">
+              <circle cx="88" cy="398" r="2.4" opacity="0.9" /><circle cx="124" cy="438" r="1.8" opacity="0.7" />
+              <circle cx="300" cy="420" r="2.2" opacity="0.85" /><circle cx="332" cy="458" r="1.7" opacity="0.65" />
+              <circle cx="64" cy="452" r="1.9" opacity="0.75" /><circle cx="276" cy="470" r="1.6" opacity="0.6" />
+            </g>
+            <!-- road -->
+            <path d="M168,500 L192,318 L208,318 L240,500 Z" fill="url(#road)" />
+            <path d="M168,500 L192,318" stroke="rgba(246,238,219,0.35)" stroke-width="2.5" fill="none" />
+            <path d="M240,500 L208,318" stroke="rgba(246,238,219,0.35)" stroke-width="2.5" fill="none" />
+            <path d="M201,500 L200,322" stroke="#e8cd8f" stroke-width="4" stroke-dasharray="20 24" fill="none" opacity="0.85" />
+            <!-- road lamps -->
+            <g>
+              <circle cx="176" cy="356" r="17" fill="url(#lampGlow)" /><circle cx="176" cy="356" r="3" fill="#ffe0ae" />
+              <circle cx="228" cy="356" r="17" fill="url(#lampGlow)" /><circle cx="228" cy="356" r="3" fill="#ffe0ae" />
+              <circle cx="152" cy="424" r="24" fill="url(#lampGlow)" /><circle cx="152" cy="424" r="4.2" fill="#ffe0ae" />
+              <circle cx="256" cy="424" r="24" fill="url(#lampGlow)" /><circle cx="256" cy="424" r="4.2" fill="#ffe0ae" />
+            </g>
+          </svg>
+
+          <div class="window-phrase">
+            <p>Eu tinha um plano perfeito…</p>
+          </div>
+
+          <canvas id="fog" aria-label="Vidro embaçado. Passe o dedo para limpar."></canvas>
+          <div class="hint-ring" id="hintRing" aria-hidden="true"></div>
+        </div>
+
+        <div class="controls">
+          <p class="instruction" id="instruction1">
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M9 11.5V6a1.8 1.8 0 0 1 3.6 0v4.5l.6-1.6a1.7 1.7 0 0 1 3.2 1.1l-1.5 5.2A5.4 5.4 0 0 1 9.7 19H9a5.5 5.5 0 0 1-4.4-2.2L2.4 13a1.8 1.8 0 0 1 2.9-2L7 12.6V7.8a1.8 1.8 0 0 1 2-1.8Z" stroke="#e8cd8f" stroke-width="1.6" stroke-linejoin="round" transform="translate(1.5,1) scale(0.92)"/>
+            </svg>
+            Passe o dedo no vidro
+          </p>
+          <button class="btn-big" id="continueBtn" type="button" hidden>Continuar</button>
+          <button class="skip" id="skip1" type="button">Não conseguiu? Toque aqui</button>
+        </div>
+      </section>
+
+      <!-- ============ STAGE 2 : MAP ============ -->
+      <section class="stage" id="stage2" aria-label="Segunda parte">
+        <div class="map-wrap" id="mapWrap" tabindex="0" role="application"
+             aria-label="Mapa da viagem. Arraste em qualquer lugar do mapa para o ônibus andar.">
+          <svg viewBox="0 0 420 500" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+            <defs>
+              <radialGradient id="busGlow" cx="0.5" cy="0.5" r="0.5">
+                <stop offset="0" stop-color="#ffb65c" stop-opacity="0.5" />
+                <stop offset="1" stop-color="#ffb65c" stop-opacity="0" />
+              </radialGradient>
+            </defs>
+
+            <!-- faint contour rings + specks -->
+            <g fill="none" stroke="rgba(246,238,219,0.055)" stroke-width="1.4">
+              <circle cx="338" cy="438" r="66" /><circle cx="338" cy="438" r="112" /><circle cx="338" cy="438" r="160" />
+              <circle cx="96" cy="140" r="60" /><circle cx="96" cy="140" r="106" /><circle cx="96" cy="140" r="154" />
+            </g>
+            <g fill="rgba(246,238,219,0.35)">
+              <circle cx="60" cy="66" r="1.6" /><circle cx="160" cy="48" r="1.3" /><circle cx="258" cy="80" r="1.6" />
+              <circle cx="392" cy="200" r="1.6" /><circle cx="336" cy="280" r="1.3" />
+              <circle cx="252" cy="440" r="1.5" /><circle cx="112" cy="452" r="1.4" /><circle cx="50" cy="396" r="1.6" />
+              <circle cx="380" cy="364" r="1.3" />
+            </g>
+            <!-- moon + stars -->
+            <circle cx="364" cy="62" r="38" fill="url(#busGlow)" opacity="0.7" />
+            <circle cx="364" cy="62" r="15" fill="#f7ead0" />
+            <circle cx="358" cy="57" r="3" fill="#e8d9ba" opacity="0.7" />
+            <g fill="rgba(253,243,208,0.8)">
+              <circle cx="48" cy="42" r="1.7" /><circle cx="128" cy="30" r="1.3" />
+              <circle cx="214" cy="48" r="1.6" /><circle cx="292" cy="34" r="1.3" />
+              <circle cx="86" cy="90" r="1.4" /><circle cx="320" cy="106" r="1.4" />
+            </g>
+            <!-- cerrado ground + palm silhouettes -->
+            <path d="M0,472 Q90,450 180,464 T420,460 V500 H0 Z" fill="rgba(6,22,18,0.55)" />
+            <g stroke="rgba(6,22,18,0.85)" stroke-linecap="round" fill="none">
+              <path d="M34,500 Q30,468 38,446" stroke-width="6" />
+              <path d="M38,446 Q18,434 6,440 M38,446 Q28,428 14,426 M38,446 Q42,426 56,420 M38,446 Q56,436 68,442" stroke-width="4.5" />
+              <path d="M392,500 Q396,470 388,450" stroke-width="6" />
+              <path d="M388,450 Q368,438 356,444 M388,450 Q378,432 364,430 M388,450 Q392,430 406,424 M388,450 Q404,442 414,446" stroke-width="4.5" />
+            </g>
+            <!-- fireflies -->
+            <g fill="#ffe9a8">
+              <circle cx="120" cy="420" r="2.1" opacity="0.8" /><circle cx="292" cy="452" r="1.8" opacity="0.7" />
+              <circle cx="66" cy="340" r="1.9" opacity="0.75" /><circle cx="356" cy="322" r="1.7" opacity="0.65" />
+            </g>
+            <!-- coastline hint near Santos -->
+            <path d="M420,392 Q378,412 356,438 Q340,460 350,500" fill="none" stroke="rgba(140,200,205,0.35)" stroke-width="2" stroke-dasharray="1 7" stroke-linecap="round" />
+            <text x="396" y="478" font-family="Playfair Display, Georgia, serif" font-style="italic" font-size="15" fill="rgba(160,210,215,0.55)" text-anchor="middle">mar</text>
+
+            <!-- route -->
+            <path id="routeBase" d="M338,438 C326,404 312,376 292,348 C250,292 198,232 150,178 C118,214 92,242 72,272"
+                  fill="none" stroke="rgba(246,238,219,0.4)" stroke-width="3.5" stroke-dasharray="0.1 11" stroke-linecap="round" />
+            <path id="routeDone" d="M338,438 C326,404 312,376 292,348 C250,292 198,232 150,178 C118,214 92,242 72,272"
+                  fill="none" stroke="#e8cd8f" stroke-width="4" stroke-linecap="round"
+                  style="filter: drop-shadow(0 0 6px rgba(232,205,143,0.75))" />
+
+            <!-- traffic cars near Campo Grande -->
+            <g id="traffic">
+              <g transform="translate(188,216) rotate(-42)">
+                <rect x="-13" y="-7" width="26" height="14" rx="5" fill="#274b52" stroke="rgba(246,238,219,0.35)" />
+                <circle cx="-11" cy="-3.5" r="2.2" fill="#ff7a5c" /><circle cx="-11" cy="3.5" r="2.2" fill="#ff7a5c" />
+              </g>
+              <g transform="translate(172,198) rotate(-48)">
+                <rect x="-13" y="-7" width="26" height="14" rx="5" fill="#2e545c" stroke="rgba(246,238,219,0.35)" />
+                <circle cx="-11" cy="-3.5" r="2.2" fill="#ff7a5c" /><circle cx="-11" cy="3.5" r="2.2" fill="#ff7a5c" />
+              </g>
+              <g transform="translate(118,196) rotate(28)">
+                <rect x="-13" y="-7" width="26" height="14" rx="5" fill="#274b52" stroke="rgba(246,238,219,0.35)" />
+                <circle cx="-11" cy="-3.5" r="2.2" fill="#ff7a5c" /><circle cx="-11" cy="3.5" r="2.2" fill="#ff7a5c" />
+              </g>
+            </g>
+
+            <!-- clock -->
+            <g id="clock" transform="translate(242,132)">
+              <circle r="21" fill="rgba(8,28,34,0.82)" stroke="#c9a45c" stroke-width="2" />
+              <g stroke="rgba(246,238,219,0.7)" stroke-width="1.6" stroke-linecap="round">
+                <path d="M0,-16 V-12.5" /><path d="M16,0 H12.5" /><path d="M0,16 V12.5" /><path d="M-16,0 H-12.5" />
+              </g>
+              <path class="clock-hand clock-hand-hour" d="M0,0 L0,-9" stroke="#f6eedb" stroke-width="2.6" stroke-linecap="round" />
+              <path class="clock-hand clock-hand-min" d="M0,0 L0,-14" stroke="#e8cd8f" stroke-width="2" stroke-linecap="round" />
+              <circle r="2.2" fill="#e8cd8f" />
+            </g>
+
+            <!-- cities -->
+            <g class="city" id="city-santos">
+              <circle class="city-halo" cx="338" cy="438" r="20" />
+              <circle class="city-dot" cx="338" cy="438" r="7" />
+              <text class="city-label" x="338" y="470" text-anchor="middle">Santos</text>
+            </g>
+            <g class="city" id="city-sp">
+              <circle class="city-halo" cx="292" cy="348" r="20" />
+              <circle class="city-dot" cx="292" cy="348" r="7" />
+              <text class="city-label" x="308" y="343">São Paulo</text>
+            </g>
+            <g class="city" id="city-cg">
+              <circle class="city-halo" cx="150" cy="178" r="20" />
+              <circle class="city-dot" cx="150" cy="178" r="7" />
+              <text class="city-label" x="166" y="172">Campo Grande</text>
+            </g>
+
+            <!-- destination house (unnamed) -->
+            <g class="map-house" id="mapHouse" transform="translate(72,272)">
+              <circle cx="0" cy="-4" r="34" fill="url(#busGlow)" opacity="0.55" />
+              <path class="house-body" d="M-19,12 V-8 L0,-24 L19,-8 V12 Z" fill="#12333a" stroke="rgba(246,238,219,0.45)" stroke-width="2" stroke-linejoin="round" />
+              <path d="M-23,-7 L0,-27 L23,-7" fill="none" stroke="#c9a45c" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" />
+              <rect class="house-win" x="-12" y="-3" width="8" height="9" rx="1.5" />
+              <rect class="house-win" x="4" y="-3" width="8" height="9" rx="1.5" />
+              <rect x="-3.5" y="1" width="7" height="11" rx="1.5" fill="#0a2229" stroke="rgba(246,238,219,0.35)" />
+            </g>
+
+            <!-- bus -->
+            <g id="bus">
+              <circle id="busHalo" r="40" fill="url(#busGlow)" />
+              <g id="busBody">
+                <rect x="-27" y="-19" width="54" height="34" rx="10" fill="#f0dfba" stroke="#c9a45c" stroke-width="2" />
+                <path d="M-27,-6 H27" stroke="#c9a45c" stroke-width="2" />
+                <rect x="-21" y="-15" width="11" height="9" rx="2.5" fill="#17424a" />
+                <rect x="-7" y="-15" width="11" height="9" rx="2.5" fill="#17424a" />
+                <rect x="7" y="-15" width="14" height="9" rx="2.5" fill="#1d5260" />
+                <circle cx="-24" cy="8" r="2.6" fill="#ffb65c" />
+                <circle cx="24" cy="8" r="2.6" fill="#ffb65c" />
+                <circle cx="-15" cy="16" r="6" fill="#10262b" stroke="#f6eedb" stroke-width="1.6" />
+                <circle cx="15" cy="16" r="6" fill="#10262b" stroke="#f6eedb" stroke-width="1.6" />
+                <circle cx="-15" cy="16" r="2" fill="#c9a45c" />
+                <circle cx="15" cy="16" r="2" fill="#c9a45c" />
+              </g>
+            </g>
+          </svg>
+        </div>
+
+        <div class="msg-card">
+          <p class="drag-hint">
+            Arraste o ônibus
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M4 12h13M13 5l7 7-7 7" stroke="#e8cd8f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </p>
+          <p id="mapPhrase">Saí de Santos sem avisar ninguém…</p>
+        </div>
+        <button class="skip" id="skip2" type="button">Não conseguiu? Toque aqui</button>
+      </section>
+
+      <!-- ============ STAGE 3 : REVEAL ============ -->
+      <section class="stage" id="stage3" aria-label="Revelação">
+        <div class="reveal-scroll" id="revealScroll">
+          <!-- Brazilian Christmas night: house with varanda, ipê, palms, fireflies -->
+          <svg class="house-art" viewBox="0 0 360 250" aria-hidden="true">
+            <defs>
+              <radialGradient id="houseGlow" cx="0.5" cy="0.55" r="0.55">
+                <stop offset="0" stop-color="#ffb65c" stop-opacity="0.34" />
+                <stop offset="1" stop-color="#ffb65c" stop-opacity="0" />
+              </radialGradient>
+            </defs>
+            <circle cx="180" cy="132" r="132" fill="url(#houseGlow)" />
+            <g fill="#fdf3d0">
+              <circle cx="36" cy="34" r="1.9" opacity="0.9" /><circle cx="96" cy="18" r="1.4" opacity="0.6" />
+              <circle cx="268" cy="26" r="1.7" opacity="0.85" /><circle cx="322" cy="62" r="1.4" opacity="0.65" />
+              <circle cx="22" cy="94" r="1.4" opacity="0.6" /><circle cx="222" cy="14" r="1.3" opacity="0.55" />
+              <circle cx="150" cy="30" r="1.5" opacity="0.7" />
+            </g>
+            <circle cx="316" cy="38" r="14" fill="#f7ead0" />
+            <circle cx="311" cy="34" r="2.8" fill="#e8d9ba" opacity="0.7" />
+            <!-- palm silhouettes behind -->
+            <g stroke="#0a2420" stroke-linecap="round" fill="none">
+              <path d="M332,224 Q338,168 326,128" stroke-width="8" />
+              <path d="M326,128 Q298,110 280,120 M326,128 Q310,102 290,98 M326,128 Q330,100 350,92 M326,128 Q350,114 358,122" stroke-width="5.5" />
+              <path d="M18,224 Q12,178 22,146" stroke-width="7" />
+              <path d="M22,146 Q2,132 -6,140 M22,146 Q10,122 -4,118 M22,146 Q28,120 46,114 M22,146 Q44,134 56,142" stroke-width="5" />
+            </g>
+            <!-- grass ground -->
+            <ellipse cx="180" cy="226" rx="168" ry="20" fill="#123a2a" />
+            <ellipse cx="180" cy="220" rx="138" ry="15" fill="#17503a" />
+            <!-- ipê tree in bloom -->
+            <g>
+              <path d="M58,220 Q56,182 50,156 M54,176 Q40,158 30,150 M55,168 Q70,150 82,144" stroke="#4a3423" stroke-width="7" fill="none" stroke-linecap="round" />
+              <g fill="#e8a2c0">
+                <circle cx="30" cy="140" r="17" /><circle cx="56" cy="124" r="20" /><circle cx="84" cy="136" r="16" />
+                <circle cx="44" cy="152" r="14" /><circle cx="72" cy="152" r="13" />
+              </g>
+              <g fill="#f2c4d8" opacity="0.85">
+                <circle cx="48" cy="130" r="10" /><circle cx="76" cy="128" r="8" /><circle cx="34" cy="146" r="7" />
+              </g>
+              <g class="lamp">
+                <circle cx="38" cy="150" r="3" fill="#ffd166" /><circle cx="62" cy="140" r="3" fill="#ff8a6b" />
+                <circle cx="82" cy="148" r="3" fill="#8fd0c5" /><circle cx="52" cy="160" r="3" fill="#ffd166" />
+              </g>
+              <!-- fallen petals -->
+              <g fill="#e8a2c0" opacity="0.7">
+                <ellipse cx="42" cy="224" rx="6" ry="2.4" /><ellipse cx="66" cy="228" rx="7" ry="2.6" />
+                <ellipse cx="86" cy="222" rx="5" ry="2.2" />
+              </g>
+            </g>
+            <!-- house with varanda -->
+            <g>
+              <rect x="128" y="118" width="140" height="96" rx="6" fill="#f3e7cd" stroke="#c9a45c" stroke-width="2" />
+              <!-- terracotta roof -->
+              <path d="M112,122 L198,56 L284,122 Z" fill="#9a5138" stroke="#c9a45c" stroke-width="2" stroke-linejoin="round" />
+              <path d="M132,106 L198,58 M160,92 L210,58 M232,86 L252,104" stroke="rgba(0,0,0,0.18)" stroke-width="3" fill="none" />
+              <!-- varanda roof + pillars -->
+              <path d="M118,150 L278,150 L266,132 L130,132 Z" fill="#7e4230" stroke="#c9a45c" stroke-width="1.6" stroke-linejoin="round" />
+              <rect x="130" y="150" width="7" height="64" rx="2" fill="#e8dcc0" stroke="#c9a45c" />
+              <rect x="259" y="150" width="7" height="64" rx="2" fill="#e8dcc0" stroke="#c9a45c" />
+              <!-- warm windows -->
+              <rect class="win" x="146" y="162" width="26" height="30" rx="3" />
+              <rect class="win" x="224" y="162" width="26" height="30" rx="3" />
+              <path d="M159,162 V192 M146,177 H172 M237,162 V192 M224,177 H250" stroke="#8a6a35" stroke-width="2.4" />
+              <!-- door with wreath -->
+              <rect x="184" y="160" width="28" height="54" rx="4" fill="#17503f" stroke="#c9a45c" stroke-width="2" />
+              <circle cx="198" cy="176" r="10.5" fill="none" stroke="#2e7d5b" stroke-width="6" />
+              <circle cx="191" cy="168" r="2.4" fill="#e4572e" /><circle cx="206" cy="171" r="2.4" fill="#ffd166" />
+              <circle cx="198" cy="186" r="2.4" fill="#e4572e" /><circle cx="188" cy="180" r="2.2" fill="#ffd166" />
+              <circle cx="208" cy="182" r="2.2" fill="#e4572e" />
+              <!-- hammock on the varanda -->
+              <path d="M137,182 Q158,202 180,184" fill="none" stroke="#d98a5c" stroke-width="5" stroke-linecap="round" />
+              <path d="M137,182 Q158,196 180,184" fill="none" stroke="#b5653f" stroke-width="2.4" stroke-linecap="round" />
+              <!-- string lights on the varanda -->
+              <path d="M124,154 Q198,178 272,154" fill="none" stroke="rgba(201,164,92,0.75)" stroke-width="1.8" />
+              <g class="lamp">
+                <circle cx="146" cy="162" r="3.4" fill="#ffd166" /><circle cx="172" cy="167" r="3.4" fill="#ff8a6b" />
+                <circle cx="198" cy="168" r="3.4" fill="#8fd0c5" /><circle cx="224" cy="167" r="3.4" fill="#ffd166" />
+                <circle cx="250" cy="162" r="3.4" fill="#ff8a6b" />
+              </g>
+            </g>
+            <!-- warm light spill + stepping stones -->
+            <path d="M184,216 L212,216 L228,238 L168,238 Z" fill="#ffd9a0" opacity="0.35" />
+            <g fill="#d9cdb2" opacity="0.8">
+              <ellipse cx="198" cy="226" rx="11" ry="3.4" /><ellipse cx="198" cy="238" rx="13" ry="3.8" />
+            </g>
+            <!-- fireflies -->
+            <g fill="#ffe9a8">
+              <circle cx="104" cy="196" r="2.4" opacity="0.95" /><circle cx="292" cy="184" r="2.2" opacity="0.9" />
+              <circle cx="96" cy="168" r="1.8" opacity="0.7" /><circle cx="306" cy="212" r="1.9" opacity="0.75" />
+              <circle cx="118" cy="222" r="1.7" opacity="0.65" />
+            </g>
+          </svg>
+
+          <p class="reveal-line1">A surpresa era aparecer na porta de vocês hoje.</p>
+
+          <div class="block">
+            <h2>O plano</h2>
+            <p>Era simples: chegar em Campo Grande às <strong>14h</strong>, pegar o ônibus das <strong>16h</strong> pra Nioaque e chegar sem avisar.</p>
+          </div>
+
+          <div class="block">
+            <h2>O que aconteceu</h2>
+            <p>O trânsito atrasou tudo. Agora só chego em Campo Grande <strong>depois das 17:30</strong> — e já perdi o ônibus das 16h.</p>
+            <p>Não tem outro hoje.</p>
+          </div>
+
+          <p class="stuck">Fiquei a pé em Campo Grande 😅</p>
+          <p class="signature">— Neilton George</p>
+
+          <button class="btn-big track-btn" id="trackBtn" type="button">Acompanhar onde estou</button>
+
+          <!-- live tracking section: ready to receive the real link/position -->
+          <section class="live" id="ondeEstou" aria-label="Onde estou agora">
+            <h2>Onde estou agora</h2>
+            <div class="mini-map"><div id="liveMap" aria-label="Mapa com a localização atual"></div></div>
+            <p class="eta" id="etaText">Chegada em Campo Grande: <strong>depois das 17:30</strong></p>
+            <p class="updated" id="updatedText">Última atualização: —</p>
+            <p class="note" id="placeText">Minha localização atualiza aqui a cada 10 minutos.</p>
+          </section>
+
+          <button class="again" id="againBtn" type="button">Ver de novo</button>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      (function () {
+        "use strict";
+        var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+        /* ================= SOUND (WebAudio, generated, subtle) ================= */
+        var audioCtx = null, master = null, noiseBuf = null, muted = false;
+        var soundBtn = document.getElementById("soundBtn");
+        var soundLabel = document.getElementById("soundLabel");
+
+        function ensureAudio() {
+          if (!audioCtx) {
+            var AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return;
+            audioCtx = new AC();
+            master = audioCtx.createGain();
+            master.gain.value = muted ? 0 : 0.9;
+            master.connect(audioCtx.destination);
+            var len = audioCtx.sampleRate;
+            noiseBuf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+            var data = noiseBuf.getChannelData(0);
+            for (var i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+          }
+          if (audioCtx.state === "suspended") audioCtx.resume();
+        }
+        document.addEventListener("pointerdown", ensureAudio, { passive: true });
+
+        soundBtn.addEventListener("click", function () {
+          ensureAudio();
+          muted = !muted;
+          soundBtn.classList.toggle("muted", muted);
+          soundBtn.setAttribute("aria-pressed", muted ? "true" : "false");
+          soundLabel.textContent = muted ? "Som desligado" : "Som ligado";
+          if (master && audioCtx) {
+            master.gain.cancelScheduledValues(audioCtx.currentTime);
+            master.gain.linearRampToValueAtTime(muted ? 0 : 0.9, audioCtx.currentTime + 0.15);
+          }
+          if (!muted) chime(1175, 0.05);
+        });
+
+        function tone(freq, opts) {
+          if (!audioCtx || muted) return;
+          opts = opts || {};
+          var t0 = audioCtx.currentTime + (opts.delay || 0);
+          var osc = audioCtx.createOscillator();
+          var g = audioCtx.createGain();
+          osc.type = opts.type || "sine";
+          osc.frequency.setValueAtTime(freq, t0);
+          if (opts.glideTo) osc.frequency.exponentialRampToValueAtTime(opts.glideTo, t0 + (opts.dur || 0.4));
+          var peak = opts.gain || 0.05;
+          g.gain.setValueAtTime(0, t0);
+          g.gain.linearRampToValueAtTime(peak, t0 + (opts.attack || 0.015));
+          g.gain.exponentialRampToValueAtTime(0.0001, t0 + (opts.dur || 0.4));
+          var node = g;
+          if (opts.lowpass) {
+            var f = audioCtx.createBiquadFilter();
+            f.type = "lowpass"; f.frequency.value = opts.lowpass;
+            g.connect(f); node = f;
+          }
+          osc.connect(g);
+          node.connect(master);
+          osc.start(t0);
+          osc.stop(t0 + (opts.dur || 0.4) + 0.05);
+        }
+        function chime(freq, gain, delay) {
+          tone(freq, { dur: 0.9, gain: gain || 0.045, delay: delay || 0 });
+          tone(freq * 2, { dur: 0.5, gain: (gain || 0.045) * 0.35, delay: delay || 0 });
+        }
+        function cityChime() { chime(1318, 0.04); chime(1975, 0.025, 0.12); }
+        function revealBells() {
+          [659, 784, 988, 1318].forEach(function (f, i) {
+            tone(f, { type: "triangle", dur: 1.6, gain: 0.05, delay: i * 0.22 });
+            tone(f * 2, { dur: 0.8, gain: 0.014, delay: i * 0.22 });
+          });
+        }
+        function distantHorn() {
+          [0, 0.75].forEach(function (d, i) {
+            var g = i === 0 ? 0.035 : 0.022;
+            tone(349, { type: "triangle", dur: 0.5, gain: g, delay: d, attack: 0.06, lowpass: 750 });
+            tone(440, { type: "triangle", dur: 0.5, gain: g * 0.8, delay: d, attack: 0.06, lowpass: 750 });
+          });
+          // idle rumble of stopped traffic
+          if (!audioCtx || muted || !noiseBuf) return;
+          var src = audioCtx.createBufferSource();
+          src.buffer = noiseBuf; src.loop = true;
+          var f = audioCtx.createBiquadFilter();
+          f.type = "lowpass"; f.frequency.value = 130;
+          var g2 = audioCtx.createGain();
+          var t0 = audioCtx.currentTime;
+          g2.gain.setValueAtTime(0, t0);
+          g2.gain.linearRampToValueAtTime(0.05, t0 + 0.4);
+          g2.gain.linearRampToValueAtTime(0, t0 + 3.2);
+          src.connect(f); f.connect(g2); g2.connect(master);
+          src.start(t0); src.stop(t0 + 3.4);
+        }
+        var lastWipeSound = 0;
+        function wipeSound() {
+          if (!audioCtx || muted || !noiseBuf) return;
+          var now = performance.now();
+          if (now - lastWipeSound < 200) return;
+          lastWipeSound = now;
+          var src = audioCtx.createBufferSource();
+          src.buffer = noiseBuf;
+          src.playbackRate.value = 0.7 + Math.random() * 0.4;
+          var f = audioCtx.createBiquadFilter();
+          f.type = "bandpass"; f.frequency.value = 900 + Math.random() * 700; f.Q.value = 0.8;
+          var g = audioCtx.createGain();
+          var t0 = audioCtx.currentTime;
+          g.gain.setValueAtTime(0, t0);
+          g.gain.linearRampToValueAtTime(0.028, t0 + 0.05);
+          g.gain.linearRampToValueAtTime(0, t0 + 0.22);
+          src.connect(f); f.connect(g); g.connect(master);
+          src.start(t0, Math.random() * 0.5); src.stop(t0 + 0.25);
+        }
+        /* crickets on the summer night */
+        var cricketTimer = null;
+        function cricketChirp() {
+          if (!audioCtx || muted) return;
+          for (var i = 0; i < 3; i++) {
+            tone(4300 + Math.random() * 300, { dur: 0.07, gain: 0.008, delay: i * 0.11, attack: 0.01 });
+          }
+        }
+        function startCrickets() {
+          if (cricketTimer != null) return;
+          cricketChirp();
+          cricketTimer = setInterval(function () {
+            if (Math.random() < 0.85) cricketChirp();
+          }, 1100);
+        }
+        function stopCrickets() {
+          if (cricketTimer != null) { clearInterval(cricketTimer); cricketTimer = null; }
+        }
+
+        /* ================= STAGES ================= */
+        var stages = [
+          document.getElementById("stage1"),
+          document.getElementById("stage2"),
+          document.getElementById("stage3")
+        ];
+        var dots = document.querySelectorAll(".dots span");
+        function showStage(n) {
+          stages.forEach(function (s, i) { s.classList.toggle("active", i === n); });
+          dots.forEach(function (d, i) { d.classList.toggle("on", i <= n); });
+          if (n === 2) {
+            startFireflies();
+            revealBells();
+            startCrickets();
+          } else {
+            stopFireflies();
+            stopCrickets();
+          }
+        }
+
+        /* ================= STAGE 1 : FOG ================= */
+        var wrap = document.getElementById("windowWrap");
+        var fog = document.getElementById("fog");
+        var fctx = fog.getContext("2d");
+        var hint = document.getElementById("hintRing");
+        var instruction1 = document.getElementById("instruction1");
+        var continueBtn = document.getElementById("continueBtn");
+        var skip1 = document.getElementById("skip1");
+
+        var fogW = 0, fogH = 0, dpr = 1;
+        var erasedPoints = [];
+        var gridCols = 26, gridRows = 32, grid = [], gridHit = 0;
+        var fogDone = false, wiping = false, lastPt = null;
+
+        function resetGrid() {
+          grid = new Array(gridCols * gridRows).fill(false);
+          gridHit = 0;
+        }
+        resetGrid();
+
+        function drawFogBase() {
+          var g = fctx.createLinearGradient(0, 0, 0, fogH);
+          g.addColorStop(0, "rgba(206,222,226,0.975)");
+          g.addColorStop(0.5, "rgba(188,206,212,0.98)");
+          g.addColorStop(1, "rgba(168,190,198,0.985)");
+          fctx.globalCompositeOperation = "source-over";
+          fctx.fillStyle = g;
+          fctx.fillRect(0, 0, fogW, fogH);
+          var i, x, y, r;
+          for (i = 0; i < 1100; i++) {
+            x = Math.random() * fogW;
+            y = Math.random() * fogH;
+            r = 0.6 + Math.random() * 2.1;
+            fctx.beginPath();
+            fctx.arc(x, y, r, 0, Math.PI * 2);
+            fctx.fillStyle = "rgba(255,255,255," + (0.10 + Math.random() * 0.30).toFixed(2) + ")";
+            fctx.fill();
+          }
+          fctx.strokeStyle = "rgba(255,255,255,0.20)";
+          fctx.lineCap = "round";
+          for (i = 0; i < 26; i++) {
+            x = Math.random() * fogW;
+            y = Math.random() * fogH * 0.7;
+            fctx.lineWidth = 1.4 + Math.random() * 2;
+            fctx.beginPath();
+            fctx.moveTo(x, y);
+            fctx.lineTo(x + (Math.random() * 6 - 3), y + 26 + Math.random() * 70);
+            fctx.stroke();
+          }
+          var v = fctx.createRadialGradient(fogW / 2, fogH / 2, Math.min(fogW, fogH) * 0.35, fogW / 2, fogH / 2, Math.max(fogW, fogH) * 0.75);
+          v.addColorStop(0, "rgba(70,95,105,0)");
+          v.addColorStop(1, "rgba(70,95,105,0.35)");
+          fctx.fillStyle = v;
+          fctx.fillRect(0, 0, fogW, fogH);
+        }
+
+        function brushRadius() { return Math.max(46, Math.min(fogW, fogH) * 0.16); }
+
+        function eraseAt(px, py) {
+          var r = brushRadius();
+          var g = fctx.createRadialGradient(px, py, r * 0.25, px, py, r);
+          g.addColorStop(0, "rgba(0,0,0,1)");
+          g.addColorStop(0.75, "rgba(0,0,0,0.92)");
+          g.addColorStop(1, "rgba(0,0,0,0)");
+          fctx.globalCompositeOperation = "destination-out";
+          fctx.fillStyle = g;
+          fctx.beginPath();
+          fctx.arc(px, py, r, 0, Math.PI * 2);
+          fctx.fill();
+          var cellW = fogW / gridCols, cellH = fogH / gridRows;
+          var c0 = Math.max(0, Math.floor((px - r) / cellW)), c1 = Math.min(gridCols - 1, Math.floor((px + r) / cellW));
+          var r0 = Math.max(0, Math.floor((py - r) / cellH)), r1 = Math.min(gridRows - 1, Math.floor((py + r) / cellH));
+          for (var cy = r0; cy <= r1; cy++) {
+            for (var cx = c0; cx <= c1; cx++) {
+              var idx = cy * gridCols + cx;
+              if (!grid[idx]) {
+                var ccx = (cx + 0.5) * cellW, ccy = (cy + 0.5) * cellH;
+                if (Math.hypot(ccx - px, ccy - py) <= r) { grid[idx] = true; gridHit++; }
+              }
+            }
+          }
+        }
+
+        function sizeFog() {
+          var rect = wrap.getBoundingClientRect();
+          dpr = Math.min(window.devicePixelRatio || 1, 2);
+          fogW = Math.max(50, Math.round(rect.width));
+          fogH = Math.max(50, Math.round(rect.height));
+          fog.width = fogW * dpr;
+          fog.height = fogH * dpr;
+          fctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          drawFogBase();
+          erasedPoints.forEach(function (p) { eraseAt(p.x * fogW, p.y * fogH); });
+        }
+
+        function finishFog() {
+          if (fogDone) return;
+          fogDone = true;
+          hint.classList.add("hide");
+          fog.classList.add("gone");
+          instruction1.style.display = "none";
+          skip1.style.display = "none";
+          continueBtn.hidden = false;
+          continueBtn.classList.add("pop");
+          chime(784, 0.04); chime(1175, 0.03, 0.14);
+        }
+
+        function wipeTo(px, py) {
+          if (lastPt) {
+            var dist = Math.hypot(px - lastPt.x, py - lastPt.y);
+            var steps = Math.max(1, Math.floor(dist / 14));
+            for (var i = 1; i <= steps; i++) {
+              var ix = lastPt.x + (px - lastPt.x) * (i / steps);
+              var iy = lastPt.y + (py - lastPt.y) * (i / steps);
+              eraseAt(ix, iy);
+              erasedPoints.push({ x: ix / fogW, y: iy / fogH });
+            }
+          } else {
+            eraseAt(px, py);
+            erasedPoints.push({ x: px / fogW, y: py / fogH });
+          }
+          lastPt = { x: px, y: py };
+          wipeSound();
+          var coverage = gridHit / (gridCols * gridRows);
+          if (coverage >= 0.37) finishFog();
+        }
+
+        function fogPoint(e) {
+          var rect = fog.getBoundingClientRect();
+          return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+        }
+        wrap.addEventListener("pointerdown", function (e) {
+          if (fogDone) return;
+          wiping = true;
+          hint.classList.add("hide");
+          wrap.setPointerCapture(e.pointerId);
+          var p = fogPoint(e);
+          lastPt = null;
+          wipeTo(p.x, p.y);
+          e.preventDefault();
+        });
+        wrap.addEventListener("pointermove", function (e) {
+          if (!wiping || fogDone) return;
+          var p = fogPoint(e);
+          wipeTo(p.x, p.y);
+          e.preventDefault();
+        });
+        function endWipe() { wiping = false; lastPt = null; }
+        wrap.addEventListener("pointerup", endWipe);
+        wrap.addEventListener("pointercancel", endWipe);
+
+        skip1.addEventListener("click", finishFog);
+        continueBtn.addEventListener("click", function () {
+          chime(988, 0.035);
+          showStage(1);
+          requestAnimationFrame(function () { updateBus(); });
+        });
+
+        /* ================= STAGE 2 : MAP ================= */
+        var mapWrap = document.getElementById("mapWrap");
+        var route = document.getElementById("routeDone");
+        var bus = document.getElementById("bus");
+        var phraseEl = document.getElementById("mapPhrase");
+        var trafficEl = document.getElementById("traffic");
+        var clockEl = document.getElementById("clock");
+        var mapHouse = document.getElementById("mapHouse");
+        var cities = [
+          { el: document.getElementById("city-santos"), x: 338, y: 438, lit: true },
+          { el: document.getElementById("city-sp"), x: 292, y: 348, lit: false },
+          { el: document.getElementById("city-cg"), x: 150, y: 178, lit: false }
+        ];
+
+        var routeLen = route.getTotalLength();
+        route.style.strokeDasharray = routeLen;
+        route.style.strokeDashoffset = routeLen;
+
+        cities.forEach(function (c) {
+          var best = 0, bestD = Infinity;
+          for (var i = 0; i <= 500; i++) {
+            var p = route.getPointAtLength((i / 500) * routeLen);
+            var d = Math.hypot(p.x - c.x, p.y - c.y);
+            if (d < bestD) { bestD = d; best = i / 500; }
+          }
+          c.t = best;
+        });
+        var cgT = cities[2].t;
+        var TRAFFIC_START = Math.max(0.45, cgT - 0.14);
+        var TRAFFIC_END = Math.min(0.92, cgT + 0.08);
+
+        var t = 0, targetT = 0, mapDone = false, rafId = null, lastTs = null;
+        var TOTAL_DRAG = 1150;
+        var currentPhrase = "";
+        var hornPlayed = false;
+
+        function phraseFor(v) {
+          if (v < cities[1].t - 0.02) return "Saí de Santos sem avisar ninguém…";
+          if (v < TRAFFIC_START - 0.11) return "Estava tudo calculado…";
+          if (v < TRAFFIC_START) return "Era pra eu chegar às 14h…";
+          if (v < TRAFFIC_END) return "…mas o trânsito parou tudo.";
+          if (v < 0.985) return "E agora eu preciso contar pra vocês…";
+          return "Quase lá…";
+        }
+        var phraseToken = 0;
+        function setPhrase(text) {
+          if (text === currentPhrase) return;
+          currentPhrase = text;
+          var token = ++phraseToken;
+          phraseEl.classList.add("fading");
+          setTimeout(function () {
+            if (token !== phraseToken) return;
+            phraseEl.textContent = text;
+            phraseEl.classList.remove("fading");
+          }, reduced ? 0 : 200);
+        }
+
+        function updateBus() {
+          var p = route.getPointAtLength(t * routeLen);
+          var bob = reduced ? 0 : Math.sin(performance.now() / 280) * 1.6;
+          bus.setAttribute("transform", "translate(" + p.x + "," + (p.y - 14 + bob) + ")");
+          route.style.strokeDashoffset = routeLen * (1 - t);
+          cities.forEach(function (c) {
+            var lit = t >= c.t - 0.005;
+            c.el.classList.toggle("lit", lit);
+            if (lit && !c.lit) cityChime();
+            c.lit = lit;
+          });
+          var inTraffic = t >= TRAFFIC_START && t < TRAFFIC_END;
+          trafficEl.classList.toggle("show", inTraffic);
+          clockEl.classList.toggle("show", inTraffic);
+          if (inTraffic && !hornPlayed) { hornPlayed = true; distantHorn(); }
+          mapHouse.classList.toggle("lit", t > 0.96);
+          setPhrase(phraseFor(t));
+        }
+
+        function mapLoop(ts) {
+          if (lastTs == null) lastTs = ts;
+          var dt = Math.min(0.05, (ts - lastTs) / 1000);
+          lastTs = ts;
+          var inTraffic = t >= TRAFFIC_START && t < TRAFFIC_END;
+          var k = inTraffic ? 0.85 : 5.5; // bus crawls through the traffic jam
+          if (targetT > t) {
+            t += (targetT - t) * (1 - Math.exp(-dt * k));
+            if (targetT - t < 0.0006) t = targetT;
+          }
+          updateBus();
+          if (t >= 0.999 && !mapDone) {
+            mapDone = true;
+            t = 1;
+            updateBus();
+            setTimeout(function () { showStage(2); }, reduced ? 150 : 1100);
+          }
+          if (!mapDone || t < 1) {
+            rafId = requestAnimationFrame(mapLoop);
+          } else {
+            rafId = null; lastTs = null;
+          }
+        }
+        function ensureLoop() {
+          if (rafId == null && !mapDone) {
+            lastTs = null;
+            rafId = requestAnimationFrame(mapLoop);
+          }
+        }
+
+        var dragging = false, lastDrag = null;
+        mapWrap.addEventListener("pointerdown", function (e) {
+          dragging = true;
+          if (document.activeElement !== mapWrap) mapWrap.focus({ preventScroll: true });
+          lastDrag = { x: e.clientX, y: e.clientY };
+          mapWrap.setPointerCapture(e.pointerId);
+          targetT = Math.min(1, targetT + 0.018);
+          ensureLoop();
+          e.preventDefault();
+        });
+        mapWrap.addEventListener("pointermove", function (e) {
+          if (!dragging || !lastDrag) return;
+          var dist = Math.hypot(e.clientX - lastDrag.x, e.clientY - lastDrag.y);
+          lastDrag = { x: e.clientX, y: e.clientY };
+          if (dist > 0) {
+            targetT = Math.min(1, targetT + dist / TOTAL_DRAG);
+            ensureLoop();
+          }
+          e.preventDefault();
+        });
+        function endDrag() { dragging = false; lastDrag = null; }
+        mapWrap.addEventListener("pointerup", endDrag);
+        mapWrap.addEventListener("pointercancel", endDrag);
+        mapWrap.addEventListener("keydown", function (e) {
+          if (e.key === "ArrowRight" || e.key === "ArrowUp" || e.key === " " || e.key === "Enter") {
+            targetT = Math.min(1, targetT + 0.09);
+            ensureLoop();
+            e.preventDefault();
+          }
+        });
+
+        document.getElementById("skip2").addEventListener("click", function () {
+          if (mapDone) return;
+          mapDone = true;
+          t = 1; targetT = 1;
+          updateBus();
+          setTimeout(function () { showStage(2); }, reduced ? 100 : 650);
+        });
+
+        /* ================= STAGE 3 : FIREFLIES ================= */
+        var flies = document.getElementById("fireflies");
+        var fctx2 = flies.getContext("2d");
+        var particles = [], fliesRaf = null;
+        function sizeFlies() {
+          flies.width = window.innerWidth;
+          flies.height = window.innerHeight;
+        }
+        function makeFlies() {
+          particles = [];
+          var n = reduced ? 0 : 42;
+          for (var i = 0; i < n; i++) {
+            particles.push({
+              x: Math.random() * flies.width,
+              y: flies.height * (0.25 + Math.random() * 0.75),
+              r: 1.4 + Math.random() * 2.2,
+              phase: Math.random() * Math.PI * 2,
+              speed: 0.25 + Math.random() * 0.6,
+              drift: 6 + Math.random() * 14,
+              rise: 3 + Math.random() * 7
+            });
+          }
+        }
+        var fliesLast = null;
+        function fliesLoop(ts) {
+          if (fliesLast == null) fliesLast = ts;
+          var dt = Math.min(0.05, (ts - fliesLast) / 1000);
+          fliesLast = ts;
+          fctx2.clearRect(0, 0, flies.width, flies.height);
+          particles.forEach(function (f) {
+            f.phase += f.speed * dt * 2;
+            f.x += Math.sin(f.phase) * f.drift * dt;
+            f.y -= f.rise * dt;
+            if (f.y < -8) { f.y = flies.height + 8; f.x = Math.random() * flies.width; }
+            if (f.x > flies.width + 8) f.x = -8;
+            if (f.x < -8) f.x = flies.width + 8;
+            var glow = 0.35 + 0.65 * Math.abs(Math.sin(f.phase * 0.9));
+            var g = fctx2.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.r * 4.5);
+            g.addColorStop(0, "rgba(255,233,168," + (0.85 * glow).toFixed(2) + ")");
+            g.addColorStop(0.4, "rgba(255,210,110," + (0.30 * glow).toFixed(2) + ")");
+            g.addColorStop(1, "rgba(255,210,110,0)");
+            fctx2.fillStyle = g;
+            fctx2.beginPath();
+            fctx2.arc(f.x, f.y, f.r * 4.5, 0, Math.PI * 2);
+            fctx2.fill();
+          });
+          fliesRaf = requestAnimationFrame(fliesLoop);
+        }
+        function startFireflies() {
+          sizeFlies();
+          makeFlies();
+          flies.classList.add("on");
+          if (fliesRaf == null && particles.length) {
+            fliesLast = null;
+            fliesRaf = requestAnimationFrame(fliesLoop);
+          }
+        }
+        function stopFireflies() {
+          flies.classList.remove("on");
+          if (fliesRaf != null) { cancelAnimationFrame(fliesRaf); fliesRaf = null; }
+          fctx2.clearRect(0, 0, flies.width, flies.height);
+        }
+
+        /* tracking button scrolls to the live section (no fake destination) */
+        document.getElementById("trackBtn").addEventListener("click", function () {
+          chime(988, 0.03);
+          document.getElementById("ondeEstou").scrollIntoView({
+            behavior: reduced ? "auto" : "smooth",
+            block: "start"
+          });
+        });
+
+        /* ================= RESET ================= */
+        document.getElementById("againBtn").addEventListener("click", function () {
+          fogDone = false;
+          erasedPoints = [];
+          resetGrid();
+          fog.classList.remove("gone");
+          hint.classList.remove("hide");
+          instruction1.style.display = "";
+          skip1.style.display = "";
+          continueBtn.hidden = true;
+          continueBtn.classList.remove("pop");
+          t = 0; targetT = 0; mapDone = false;
+          hornPlayed = false;
+          cities.forEach(function (c, i) { c.lit = i === 0; });
+          currentPhrase = "";
+          phraseEl.textContent = "Saí de Santos sem avisar ninguém…";
+          document.getElementById("revealScroll").scrollTop = 0;
+          showStage(0);
+          requestAnimationFrame(function () { sizeFog(); updateBus(); });
+        });
+
+        /* ================= INIT ================= */
+        var resizeTimer = null;
+        window.addEventListener("resize", function () {
+          clearTimeout(resizeTimer);
+          resizeTimer = setTimeout(function () {
+            if (stages[0].classList.contains("active")) sizeFog();
+            if (stages[2].classList.contains("active")) { sizeFlies(); makeFlies(); }
+          }, 160);
+        });
+        sizeFog();
+        updateBus();
+      })();
+    </script>
+  
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+(function(){
+  var dest=[-20.51125,-54.60299];
+  var map=null, marker=null, line=null;
+  function fmt(ts){ try{ return new Date(ts).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit",timeZone:"America/Campo_Grande"}); }catch(e){ return ts; } }
+  function draw(d){
+    if(!window.L) return;
+    var pos=[d.lat,d.lon];
+    if(!map){
+      map=L.map("liveMap",{scrollWheelZoom:false}).setView(pos,7);
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18,attribution:"© OpenStreetMap"}).addTo(map);
+      L.marker(dest).addTo(map).bindPopup("Rodoviária de Campo Grande");
+      marker=L.marker(pos).addTo(map).bindPopup("Estou aqui");
+      line=L.polyline([pos,dest],{color:"#e8cd8f",weight:4,dashArray:"2 10",lineCap:"round"}).addTo(map);
+      map.fitBounds([pos,dest],{padding:[36,36]});
+    } else {
+      marker.setLatLng(pos);
+      line.setLatLngs([pos,dest]);
+    }
+    setTimeout(function(){ if(map) map.invalidateSize(); },300);
+  }
+  function load(){
+    fetch("location.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json();}).then(function(d){
+      if(d.eta) document.getElementById("etaText").innerHTML="Chegada em Campo Grande: <strong>"+d.eta+"</strong>";
+      if(d.ts) document.getElementById("updatedText").textContent="Última atualização: "+fmt(d.ts);
+      if(d.place) document.getElementById("placeText").textContent="Agora estou perto de "+d.place+". A localização atualiza a cada 10 minutos.";
+      if(typeof d.lat==="number" && typeof d.lon==="number") draw(d);
+    }).catch(function(){});
+  }
+  load();
+  setInterval(load,60000);
+  var btn=document.getElementById("trackBtn");
+  if(btn) btn.addEventListener("click",function(){ setTimeout(load,600); });
+})();
+</script>
+</body>
+</html>
