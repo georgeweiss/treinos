@@ -1475,34 +1475,22 @@
       })();
     </script>
   
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 (function(){
-  var dest=[-20.51125,-54.60299];
-  var map=null, marker=null, line=null;
+  var lastKey="";
   function fmt(ts){ try{ return new Date(ts).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit",timeZone:"America/Campo_Grande"}); }catch(e){ return ts; } }
-  function draw(d){
-    if(!window.L) return;
-    var pos=[d.lat,d.lon];
-    if(!map){
-      map=L.map("liveMap",{scrollWheelZoom:false}).setView(pos,7);
-      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18,attribution:"© OpenStreetMap"}).addTo(map);
-      L.marker(dest).addTo(map).bindPopup("Rodoviária de Campo Grande");
-      marker=L.marker(pos).addTo(map).bindPopup("Estou aqui");
-      line=L.polyline([pos,dest],{color:"#e8cd8f",weight:4,dashArray:"2 10",lineCap:"round"}).addTo(map);
-      map.fitBounds([pos,dest],{padding:[36,36]});
-    } else {
-      marker.setLatLng(pos);
-      line.setLatLngs([pos,dest]);
-    }
-    setTimeout(function(){ if(map) map.invalidateSize(); },300);
-  }
   function load(){
     fetch("location.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json();}).then(function(d){
       if(d.eta) document.getElementById("etaText").innerHTML="Chegada em Campo Grande: <strong>"+d.eta+"</strong>";
       if(d.ts) document.getElementById("updatedText").textContent="Última atualização: "+fmt(d.ts);
       if(d.place) document.getElementById("placeText").textContent="Agora estou perto de "+d.place+". A localização atualiza a cada 10 minutos.";
-      if(typeof d.lat==="number" && typeof d.lon==="number") draw(d);
+      if(typeof d.lat==="number" && typeof d.lon==="number"){
+        var key=d.lat.toFixed(4)+","+d.lon.toFixed(4);
+        if(key!==lastKey){
+          lastKey=key;
+          document.getElementById("liveMapFrame").src="https://maps.google.com/maps?q="+d.lat+","+d.lon+"&z=8&hl=pt-BR&output=embed";
+        }
+      }
     }).catch(function(){});
   }
   load();
