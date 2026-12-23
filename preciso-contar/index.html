@@ -516,8 +516,7 @@
         .stage.active, .btn-big.pop { animation: none; }
       }
     </style>
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<style>#liveMap{height:300px;width:100%;background:#0e3138}.leaflet-container{font-family:"Nunito Sans",sans-serif}</style>
+  <style>#liveMapFrame{display:block;width:100%;height:320px;border:0;background:#e8e4d8}</style>
 </head>
   <body>
     <canvas id="fireflies" aria-hidden="true"></canvas>
@@ -902,7 +901,7 @@
           <!-- live tracking section: ready to receive the real link/position -->
           <section class="live" id="ondeEstou" aria-label="Onde estou agora">
             <h2>Onde estou agora</h2>
-            <div class="mini-map"><div id="liveMap" aria-label="Mapa com a localização atual"></div></div>
+            <div class="mini-map"><iframe id="liveMapFrame" title="Mapa com a minha localização atual" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe></div>
             <p class="eta" id="etaText">Chegada em Campo Grande: <strong>depois das 17:30</strong></p>
             <p class="updated" id="updatedText">Última atualização: —</p>
             <p class="note" id="placeText">Minha localização atualiza aqui a cada 10 minutos.</p>
